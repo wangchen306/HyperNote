@@ -24,7 +24,10 @@ nav,.heading,.tools,.actions{display:flex;align-items:center;justify-content:spa
 nav{height:76px}
 .brand{font-size:22px;letter-spacing:-.8px;font-weight:750;gap:10px}
 .brand svg{width:35px;height:35px}
-.local{margin-left:12px;padding-left:20px;border-left:1px solid var(--line);font-size:13px;color:#686b81;letter-spacing:0;font-weight:400}
+.local{margin:18px 0 -14px;font-size:13px;color:#686b81;--dot:#eea538}
+.local:before{flex:none}
+#connect{margin-left:auto;padding:6px 10px;color:var(--purple);background:var(--tint);border-radius:8px}
+#connect:disabled{opacity:.6}
 .local:before,.tab i,.status:before{content:"";width:7px;height:7px;background:var(--dot,#27ad88);border-radius:50%}
 nav button,.control{height:37px;border-radius:9px;padding:0 12px;color:#52556c}
 .outline,.tools .control{border:1px solid #dddfea;background:white}
@@ -96,7 +99,8 @@ body.drag:after{content:"松开以合并 JSON 备份";position:fixed;inset:10px;
 .row{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:6px}.edit{grid-column:2/-1}.row .combo{grid-column:2}
 }
 @media(max-width:600px){
-nav{height:62px}.brand{font-size:19px;gap:6px}.brand svg{width:29px;height:29px}.local,kbd{display:none}
+nav{height:62px}.brand{font-size:19px;gap:6px}.brand svg{width:29px;height:29px}kbd{display:none}
+.local{font-size:12px;margin-bottom:-6px}
 nav button{padding:0 7px;font-size:13px;gap:4px}
 .heading{margin:26px 0 14px}h1{font-size:24px}
 #capture{padding:12px}.write{margin-bottom:10px}.actions{padding-top:11px;gap:6px;flex-wrap:wrap}
@@ -120,13 +124,17 @@ input:focus,.combo input:focus,#search:focus,.edit:focus{font-size:16px}
 <header><nav>
 <div class="brand flex">
 <svg viewBox="0 0 36 36" stroke="none"><rect width="36" height="36" rx="10" fill="#6545d9"/><path d="M10 10h15v17H10z" fill="#bcb0ff"/><path d="M10 10 25 7v17l-15 3z" fill="white"/><path stroke="#6545d9" d="m14 15 7-1.5m-7 6 5-1"/></svg>
-HyperNote<span class="local flex">仅保存在本机</span></div>
+HyperNote</div>
 <div class="flex">
 <button id="importBtn" title="选择或拖入 JSON 备份"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>导入</button>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <button class="outline" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出备份</button>
 </div></nav></header>
 <main>
+<div class="local flex" id="storage">
+<span id="fileState" role="status">正在检查本地文件…</span>
+<button id="connect" disabled>开启自动保存</button>
+</div>
 <div id="warning" role="alert" hidden></div>
 <div class="heading"><h1>我的笔记</h1><span id="today"></span></div>
 <section id="capture" aria-label="快速记录">
@@ -166,7 +174,7 @@ HyperNote<span class="local flex">仅保存在本机</span></div>
 <h2 id="emptyTitle"></h2><p id="hint"></p><button id="reset">清空筛选</button>
 </div>
 </section>
-<footer><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg>数据仅保存在本机浏览器，清理缓存前请导出备份</footer>
+<footer><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg>数据仅保存在本机，建议定期导出独立备份</footer>
 </main>
 <div id="notice" role="status" hidden></div>
 <script>
@@ -196,21 +204,29 @@ function warn(message) {
 function snapshot() {
   return JSON.stringify({version:1, items, projects});
 }
-function persist() {
+// 浏览器副本额外记录尚未写入主文件的编辑，文件和手动导出仍使用 v1 格式。
+const pendingEdits = new Map();
+function rememberOriginal(item) {
+  if (!pendingEdits.has(item.id)) pendingEdits.set(item.id,JSON.stringify(item));
+}
+let backupFailed = false;
+function backup() {
   if (storageBlocked) return;
   try {
-    localStorage.setItem(key, snapshot());
+    localStorage.setItem(key, JSON.stringify({version:1,items,projects,pendingEdits:[...pendingEdits]}));
+    backupFailed = false;
     $('warning').hidden = true;
   } catch {
-    warn('本机存储空间不足或无写入权限，最新修改仅在当前页面有效。');
+    backupFailed = true;
+    warn('浏览器备用存储写入失败，请检查文件保存状态。');
   }
 }
 // 先验证整个文件，再一次性合并。分类以本机已有的拼写为准。
-function merge(data) {
+function merge(data, target = {items,projects}) {
   if (data?.version !== 1) throw Error('不支持的备份版本');
   const invalid = () => { throw Error('备份格式有误'); };
   if (!Array.isArray(data.items) || !Array.isArray(data.projects)) invalid();
-  const names = new Map(projects.map(p => [normalize(p),p]));
+  const names = new Map(target.projects.map(p => [normalize(p),p]));
   function canonical(p) {
     if (typeof p !== 'string') invalid();
     const name = normalize(p);
@@ -219,7 +235,7 @@ function merge(data) {
     return names.get(name);
   }
   data.projects.forEach(canonical);
-  const ids = new Set(items.map(i => i.id));
+  const ids = new Set(target.items.map(i => i.id));
   const date = document.createElement('input');
   date.type = 'date';
   const added = [];
@@ -237,19 +253,211 @@ function merge(data) {
     ids.add(id);
     added.push({id,content,project:name,due,status,createdAt});
   }
-  const count = names.size - projects.length;
-  projects.length = 0;
-  for (const p of names.values()) projects.push(p);
-  for (const entry of added) items.push(entry);
+  const count = names.size - target.projects.length;
+  target.projects.length = 0;
+  for (const p of names.values()) target.projects.push(p);
+  for (const entry of added) target.items.push(entry);
   return '已合并 ' + added.length + ' 条笔记、' + count + ' 个项目';
 }
 try {
   const raw = localStorage.getItem(key);
-  if (raw !== null) merge(JSON.parse(raw));
+  if (raw !== null) {
+    const data = JSON.parse(raw);
+    merge(data);
+    if (Array.isArray(data.pendingEdits)) {
+      for (const pair of data.pendingEdits) {
+        if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') {
+          pendingEdits.set(pair[0],pair[1]);
+        }
+      }
+    }
+  }
 } catch {
   storageBlocked = true;
-  warn('本机数据无法读取或版本不兼容。为保护原数据，当前仅临时保存。');
+  warn('浏览器副本无法读取或版本不兼容，已暂停更新该副本。');
 }
+const fileName = 'HyperNote.data.json';
+const access = {mode:'readwrite'};
+const pathKey = location.pathname;
+let directory, primary, previousText, writing = false, dirty = false;
+const connect = $('connect');
+
+function fileStatus(message, color = '#eea538') {
+  $('storage').style.setProperty('--dot',color);
+  $('fileState').textContent = message;
+}
+function fallback(reason = '') {
+  primary = null;
+  const where = storageBlocked || backupFailed ? '仅在当前页面' : '仅保存在浏览器';
+  fileStatus(reason ? reason+' · '+where : where+' · 选择 HTML 所在目录后将自动保存到 '+fileName,reason ? '#d65454' : undefined);
+  connect.hidden = !window.showDirectoryPicker;
+  connect.textContent = directory ? '重新授权' : '开启自动保存';
+  connect.disabled = false;
+}
+
+// IndexedDB 只保存目录句柄。授权由浏览器控制，清除站点数据后可重新选择目录。
+async function directoryHandle(handle) {
+  const db = await new Promise((resolve,reject) => {
+    const request = indexedDB.open('HyperNote.files',1);
+    request.onupgradeneeded = () => request.result.createObjectStore('directories');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('directories',handle ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('directories');
+      const req = handle ? store.put(handle,pathKey) : store.get(pathKey);
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+function persist() {
+  backup();
+  if (primary) {
+    dirty = true;
+    flush();
+  } else if (backupFailed && !connect.disabled) fallback('浏览器保存失败');
+}
+async function readText(handle) {
+  return (await handle.getFile()).text();
+}
+// 串行合并连续操作。写入前核对文件，其他窗口或外部编辑器的改动不能被直接覆盖。
+async function flush() {
+  if (writing) return;
+  writing = true;
+  fileStatus('正在保存至 '+fileName+'…');
+  try {
+    while (dirty) {
+      dirty = false;
+      const text = snapshot();
+      const write = async () => {
+        if (await readText(primary) !== previousText) {
+          throw new Error('changed');
+        }
+        const stream = await primary.createWritable();
+        try {
+          await stream.write(text);
+          await stream.close();
+        } catch (error) {
+          await stream.abort().catch(() => {});
+          throw error;
+        }
+        previousText = text;
+      };
+      if (navigator.locks) await navigator.locks.request(fileName,write);
+      else await write();
+    }
+    saved();
+  } catch (error) {
+    directory = null;
+    fallback(error.message === 'changed' ? '文件已被修改，请重新关联' : '文件写入失败，请重新关联');
+  } finally {
+    writing = false;
+  }
+}
+function saved() {
+  pendingEdits.clear();
+  backup();
+  fileStatus('已保存至 '+fileName,'#27ad88');
+  connect.hidden = true;
+}
+window.addEventListener('beforeunload', e => {
+  if (writing || ((storageBlocked || backupFailed) && !primary && (items.length || projects.length))) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+
+// 以主文件为准。仅在浏览器有未同步编辑且同一 ID 内容冲突时才另存副本。
+function reconcile(text) {
+  const disk = {version:1,items:[],projects:[]};
+  if (text) {
+    const raw = JSON.parse(text);
+    merge(raw,disk);
+    if (disk.items.length !== raw.items.length) throw Error('duplicate');
+  }
+  const original = JSON.stringify(disk);
+  const byId = new Map(disk.items.map(item => [item.id,item]));
+  let conflicts = 0;
+  const local = items.map(item => {
+    const other = byId.get(item.id);
+    if (!other || !pendingEdits.has(item.id)) return item;
+    const onDisk = JSON.stringify(other);
+    if (onDisk === JSON.stringify(item)) return item;
+    if (onDisk === pendingEdits.get(item.id)) {
+      Object.assign(other,item);
+      return item;
+    }
+    if (JSON.stringify(item) === pendingEdits.get(item.id)) return item;
+    conflicts++;
+    return {...item,id:crypto.randomUUID()};
+  });
+  merge({version:1,items:local,projects},disk);
+  items.length = projects.length = 0;
+  for (const item of disk.items) items.push(item);
+  for (const name of disk.projects) projects.push(name);
+  if (conflicts) notify(conflicts+' 条笔记存在冲突，已同时保留文件和浏览器版本');
+  updateFilter();
+  render();
+  return !text || original !== snapshot();
+}
+async function attach(folder, startup) {
+  const htmlName = decodeURIComponent(pathKey.split('/').pop());
+  try { await folder.getFileHandle(htmlName); }
+  catch { throw Error('folder'); }
+  let handle, text = '';
+  try {
+    handle = await folder.getFileHandle(fileName);
+    text = await readText(handle);
+    // 首次建文件后若写入被中断，允许用户手动重新初始化零字节文件。
+    if (!text && (startup || !confirm(fileName+' 是空文件。要用当前浏览器中的笔记初始化它吗？'))) {
+      throw Error('invalid');
+    }
+  } catch (error) {
+    if (error.name !== 'NotFoundError' || handle) throw error;
+    handle = await folder.getFileHandle(fileName,{create:true});
+  }
+  let needsWrite;
+  try { needsWrite = reconcile(text); }
+  catch { throw Error('invalid'); }
+  directory = folder;
+  primary = handle;
+  previousText = text;
+  dirty = needsWrite;
+  if (dirty) {
+    backup();
+    await flush();
+  } else saved();
+  if (primary) directoryHandle(folder).catch(() => notify('下次打开时需重新选择目录'));
+}
+async function linkFile(startup) {
+  connect.disabled = true;
+  fileStatus('正在连接 '+fileName+'…');
+  try {
+    if (!window.showDirectoryPicker) return fallback('此浏览器不支持文件自动保存');
+    if (startup) {
+      directory = await directoryHandle().catch(() => null);
+      if (!directory) return fallback();
+      if (await directory.queryPermission(access) !== 'granted') return fallback('需要重新授权');
+    } else if (directory) {
+      if (await directory.requestPermission(access) !== 'granted') throw Error('permission');
+    } else {
+      directory = await window.showDirectoryPicker(access);
+    }
+    await attach(directory,startup);
+  } catch (error) {
+    directory = null;
+    if (error.name === 'AbortError') return fallback();
+    if (error.message === 'folder') return fallback('请选择包含当前 HTML 的目录');
+    if (error.message === 'invalid') return fallback('数据文件为空、损坏或版本不兼容，未覆盖');
+    fallback('无法访问数据文件，请检查目录和权限');
+  }
+}
+connect.onclick = () => linkFile(false);
+
 function updateFilter() {
   const old = $('filter').value;
   $('filter').replaceChildren(new Option('全部项目',''),new Option('未分类','-'));
@@ -425,6 +633,7 @@ function compare(a,b) {
 function rowFor(item) {
   const row = element('div','row');
   function update(field,value) {
+    rememberOriginal(item);
     item[field] = value;
     persist();
     render();
@@ -451,6 +660,7 @@ function rowFor(item) {
       const value = editor.value.trim();
       editor.replaceWith(text);
       if (value && value !== item.content) {
+        rememberOriginal(item);
         item.content = text.textContent = value;
         persist();
         if (!matches(item)) render();
@@ -528,6 +738,7 @@ $('today').textContent = new Date().toLocaleDateString('zh-CN',{month:'long',day
 resetFields();
 updateFilter();
 render();
+linkFile(true);
 </script>
 </body>
 </html>
