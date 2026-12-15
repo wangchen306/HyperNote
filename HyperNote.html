@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>HyperNote · 我的笔记</title>
+<style>
+:root{--purple:#6545d9;--ink:#202234;--muted:#74778c;--line:#e5e5ef;--tint:#f1eeff}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fc;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit;background:transparent;border:0;min-width:0;padding:0}
+button,select,input[type=date]{cursor:pointer}
+button,.flex,.control{display:flex;align-items:center;gap:8px}
+button{justify-content:center;white-space:nowrap}
+button:hover,.control:hover{color:var(--purple);background:var(--tint)}
+:focus-visible{outline:2px solid #987cfb;outline-offset:2px}
+input:focus,select:focus{outline:none}
+.control:focus-within,.edit:focus{box-shadow:0 0 0 2px #b8a9fb}
+svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1040px,92%);margin:auto}
+nav,.heading,.tools,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{height:76px}
+.brand{font-size:22px;letter-spacing:-.8px;font-weight:750;gap:10px}
+.brand svg{width:35px;height:35px}
+.local{margin-left:12px;padding-left:20px;border-left:1px solid var(--line);font-size:13px;color:#686b81;letter-spacing:0;font-weight:400}
+.local:before,.tab i,.status:before{content:"";width:7px;height:7px;background:var(--dot,#27ad88);border-radius:50%}
+nav button,.control{height:37px;border-radius:9px;padding:0 12px;color:#52556c}
+.outline,.tools .control{border:1px solid #dddfea;background:white}
+.heading{margin:44px 0 19px;align-items:baseline}
+h1{margin:0;font-size:29px;letter-spacing:-.8px}
+#today,footer,.empty p{color:var(--muted);font-size:13px}
+#capture{background:white;border:1px solid #d9d2fa;border-radius:18px;padding:20px 22px 16px;box-shadow:0 5px 20px #5138ae0c,0 2px 5px #5138ae05}
+#capture:focus-within{border-color:#a993ff;box-shadow:0 0 0 3px #7858ff10}
+.write{gap:13px;min-height:44px;margin-bottom:17px}
+.write svg{color:var(--purple);width:22px;height:22px}
+#note{flex:1;font-size:17px;padding:6px 0}
+::placeholder{color:#9496a9;opacity:1}
+kbd{color:#85889c;border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:#fafaff}
+.actions{border-top:1px solid #efeff6;padding-top:14px}
+.actions .control{background:#f6f6fb}
+.combo{position:relative;width:152px}
+.combo input{width:100%}
+.combo .arrow{width:14px;pointer-events:none}
+.combo,.date{cursor:pointer}
+.date{position:relative;max-width:165px;white-space:nowrap}
+.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+.clearDate{font-size:17px;z-index:1;width:20px;border-radius:5px}
+.primary{background:var(--purple);border-radius:10px;color:white;font-size:15px;font-weight:600;height:40px;padding:0 24px;box-shadow:0 3px 6px #5138ae1c}
+.primary:hover{background:#5333c4;color:white}
+.menu{position:fixed;z-index:10;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #24223c24;padding:5px;overflow:auto;overscroll-behavior:contain}
+.option{padding:10px;border-radius:7px;cursor:pointer;overflow-wrap:anywhere}
+.option:hover,.active{background:var(--tint);color:var(--purple)}
+.tools{margin:36px 0 14px;flex-wrap:wrap}
+#tabs{gap:5px}
+.tab{padding:8px 11px;border-radius:9px;color:#616579;gap:7px}
+.tab span{font-size:12px;color:#808297;font-variant-numeric:tabular-nums}
+.tab[aria-pressed=true]{color:var(--purple);background:#ebe7ff;font-weight:600}
+.tab[aria-pressed=true] span{color:inherit}
+[data-state=todo]{--dot:#999fb3}
+[data-state=doing]{--dot:#eea538}
+[data-state=done]{--dot:#24ae86}
+.filters .control{position:relative;font-size:13px;padding:0 10px;gap:7px;min-width:0}
+.filters svg{color:#777b92}
+.filters select{appearance:none;max-width:135px;padding-right:18px;height:100%}
+.filters .arrow{position:absolute;right:8px;width:13px;pointer-events:none}
+#search{width:130px}
+.board{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #20223403}
+.empty{text-align:center;padding:46px 12px 60px}
+.empty svg{width:184px;height:127px}
+h2{font-size:17px;margin:10px 0 5px}
+.empty p{margin:0}
+#reset{margin:12px auto 0;color:var(--purple);padding:6px 12px;border-radius:8px}
+footer{display:flex;justify-content:center;align-items:center;gap:7px;margin:24px 0 32px;font-size:12px}
+footer svg{width:15px}
+.row{display:grid;align-items:center;grid-template-columns:86px minmax(0,1fr) 152px 164px;gap:12px;padding:14px 18px}
+.row+.row{border-top:1px solid #eeeef5}
+.status{background:#f1f2f7;color:#61667d;border-radius:20px;font-size:13px;width:78px;height:31px}
+.status[data-state=doing]{color:#985b07;background:#fff4de}
+.status[data-state=done]{color:#128065;background:#dff8ee}
+.status:hover{filter:brightness(.96)}
+.edit{cursor:text;border-radius:6px;padding:6px;font-size:15px;text-align:left;justify-content:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;display:block;width:100%}
+textarea{font:inherit;color:inherit;border:0;resize:vertical;outline:0}
+.finished{color:#9194a6;text-decoration:line-through}
+.row .control{font-size:13px;width:100%;min-width:0;color:#676b82;padding:0 7px}
+.row .combo svg:first-child{color:#9075eb}
+h3{margin:0;background:#f5f3ff;color:#655593;padding:10px 18px;font-size:13px;overflow-wrap:anywhere}
+h3:first-child{border-radius:16px 16px 0 0}
+#warning,#notice{background:#fff2d8;color:#855004;padding:12px 16px;border-radius:10px;margin:12px auto}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292940;color:white;z-index:20;width:max-content;max-width:90%}
+body.drag:after{content:"松开以合并 JSON 备份";position:fixed;inset:10px;background:#f1eefff2;border:2px dashed var(--purple);display:grid;place-items:center;font-size:20px;color:var(--purple);z-index:30;pointer-events:none}
+@media(max-width:940px){
+.filters{width:100%}.filters label:first-child{flex:1}#search{width:100%}
+.row{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:6px}.edit{grid-column:2/-1}.row .combo{grid-column:2}
+}
+@media(max-width:600px){
+nav{height:62px}.brand{font-size:19px;gap:6px}.brand svg{width:29px;height:29px}.local,kbd{display:none}
+nav button{padding:0 7px;font-size:13px;gap:4px}
+.heading{margin:26px 0 14px}h1{font-size:24px}
+#capture{padding:12px}.write{margin-bottom:10px}.actions{padding-top:11px;gap:6px;flex-wrap:wrap}
+.actions>.flex{flex:1;min-width:190px;gap:5px}.actions .combo{width:auto;flex:1;min-width:82px}
+.actions .control,.row .control{padding:0 6px;gap:4px;font-size:13px}.primary{padding:0 12px;gap:3px;margin-left:auto}
+.tools{margin:24px 0 12px}#tabs{width:100%;justify-content:space-between;gap:0}.tab{padding:7px 5px;font-size:13px;gap:4px}
+.filters{display:grid;grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.filters select{width:100%}
+.row{grid-template-columns:1fr 1fr;padding:12px}.row .combo{grid-column:1}.edit{grid-column:1/-1;grid-row:1;padding-left:88px}.status{grid-column:1;grid-row:1;align-self:start;z-index:1}
+.empty{padding:30px 8px 44px}footer{font-size:11px}
+input:focus,.combo input:focus,#search:focus,.edit:focus{font-size:16px}
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</defs></svg>
+<header><nav>
+<div class="brand flex">
+<svg viewBox="0 0 36 36" stroke="none"><rect width="36" height="36" rx="10" fill="#6545d9"/><path d="M10 10h15v17H10z" fill="#bcb0ff"/><path d="M10 10 25 7v17l-15 3z" fill="white"/><path stroke="#6545d9" d="m14 15 7-1.5m-7 6 5-1"/></svg>
+HyperNote<span class="local flex">仅保存在本机</span></div>
+<div class="flex">
+<button id="importBtn" title="选择或拖入 JSON 备份"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>导入</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<button class="outline" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出备份</button>
+</div></nav></header>
+<main>
+<div id="warning" role="alert" hidden></div>
+<div class="heading"><h1>我的笔记</h1><span id="today"></span></div>
+<section id="capture" aria-label="快速记录">
+<div class="flex write"><svg viewBox="0 0 24 24"><path d="m4 15 12-12q2-2 5 1 1 2-1 4L8 20l-6 2zM14 5l5 5M4 15l4 5"/></svg>
+<input id="note" placeholder="记下想法或待办，回车保存…" aria-label="笔记内容" autocomplete="off"><kbd>/</kbd></div>
+<div class="actions"><div class="flex" id="fields"></div>
+<button id="save" class="primary"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button></div>
+</section>
+<section class="tools" aria-label="筛选与排序">
+<div id="tabs" class="flex"></div>
+<div class="flex filters">
+<label class="control"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" placeholder="搜索笔记" aria-label="搜索笔记"></label>
+<label class="control"><svg><use href="#folder"/></svg><select id="filter" aria-label="按项目筛选"></select><svg class="arrow"><use href="#arrow"/></svg></label>
+<label class="control"><svg viewBox="0 0 24 24"><path d="M6 3v18m-4-4 4 4 4-4M12 5h9m-9 6h6m-6 6h3"/></svg><select id="sort" aria-label="排序"><option value="created">最新创建</option><option value="due">预计完成时间</option><option value="project">项目分组</option></select><svg class="arrow"><use href="#arrow"/></svg></label>
+</div></section>
+<section class="board" aria-label="笔记列表">
+<div id="list"></div>
+<div class="empty" id="empty">
+<svg viewBox="0 0 184 127" aria-hidden="true">
+<ellipse cx="92" cy="109" rx="62" ry="6" fill="#eeebfb" stroke="none"/>
+<path d="M23 84Q1 54 41 53T144 74q38 5 23-23" stroke="#cbc1fb" stroke-dasharray="3 5"/>
+<g transform="rotate(-10 90 65)" stroke="#7454df" stroke-width="2">
+<rect x="57" y="22" width="66" height="84" rx="8" fill="#9276f6"/>
+<rect x="53" y="17" width="66" height="84" rx="8" fill="#e5deff"/>
+<rect x="53" y="14" width="66" height="82" rx="8" fill="#faf9ff"/>
+<path d="M65 15v80" stroke="#d8cdfd"/>
+<path d="M49 30h9m-9 13h9m-9 13h9m-9 13h9m-9 13h9"/>
+<path d="M96 14v22l6-5 6 5V14z" fill="#ffd270"/>
+<path d="M75 43h26M75 54h22M75 65h14" stroke="#b7a6f9" stroke-width="3"/>
+</g>
+<g transform="rotate(36 126 73)" stroke="#6745d5" stroke-width="2">
+<path d="M120 46q6-8 12 0v49l-6 12-6-12z" fill="#ffda86"/>
+<path d="M120 53h12v40h-12z" fill="#ab92ff"/><path d="M126 57v32" stroke="white"/></g>
+<path d="m143 12 3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffcb58" stroke="none"/>
+<path d="M28 28v10m-5-5h10m123 49v8m-4-4h8" stroke="#997bff" stroke-width="2.5"/>
+</svg>
+<h2 id="emptyTitle"></h2><p id="hint"></p><button id="reset">清空筛选</button>
+</div>
+</section>
+<footer><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg>数据仅保存在本机浏览器，清理缓存前请导出备份</footer>
+</main>
+<div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const states = {todo:'待办', doing:'进行中', done:'已完成'};
+const key = 'HyperNote.v1';
+const normalize = s => s.trim().toLowerCase();
+const items = [], projects = [];
+let current = '', timer, storageBlocked = false;
+function element(tag, cls, text) {
+  const node = document.createElement(tag);
+  node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function notify(message) {
+  $('notice').textContent = message;
+  $('notice').hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => $('notice').hidden = true, 3500);
+}
+function warn(message) {
+  $('warning').textContent = message + ' 请在关闭前导出备份。';
+  $('warning').hidden = false;
+}
+function snapshot() {
+  return JSON.stringify({version:1, items, projects});
+}
+function persist() {
+  if (storageBlocked) return;
+  try {
+    localStorage.setItem(key, snapshot());
+    $('warning').hidden = true;
+  } catch {
+    warn('本机存储空间不足或无写入权限，最新修改仅在当前页面有效。');
+  }
+}
+// 先验证整个文件，再一次性合并。分类以本机已有的拼写为准。
+function merge(data) {
+  if (data?.version !== 1) throw Error('不支持的备份版本');
+  const invalid = () => { throw Error('备份格式有误'); };
+  if (!Array.isArray(data.items) || !Array.isArray(data.projects)) invalid();
+  const names = new Map(projects.map(p => [normalize(p),p]));
+  function canonical(p) {
+    if (typeof p !== 'string') invalid();
+    const name = normalize(p);
+    if (!name) return null;
+    if (!names.has(name)) names.set(name,p.trim());
+    return names.get(name);
+  }
+  data.projects.forEach(canonical);
+  const ids = new Set(items.map(i => i.id));
+  const date = document.createElement('input');
+  date.type = 'date';
+  const added = [];
+  for (const entry of data.items) {
+    const {id,content,project,due,status,createdAt} = entry ?? {};
+    if (typeof id !== 'string' || !id.trim() || typeof content !== 'string' ||
+        typeof status !== 'string' || !Object.hasOwn(states,status) ||
+        !Number.isFinite(createdAt)) invalid();
+    if (due !== null) {
+      date.value = due;
+      if (!due || date.value !== due) invalid();
+    }
+    const name = project === null ? null : canonical(project);
+    if (ids.has(id)) continue;
+    ids.add(id);
+    added.push({id,content,project:name,due,status,createdAt});
+  }
+  const count = names.size - projects.length;
+  projects.length = 0;
+  for (const p of names.values()) projects.push(p);
+  for (const entry of added) items.push(entry);
+  return '已合并 ' + added.length + ' 条笔记、' + count + ' 个项目';
+}
+try {
+  const raw = localStorage.getItem(key);
+  if (raw !== null) merge(JSON.parse(raw));
+} catch {
+  storageBlocked = true;
+  warn('本机数据无法读取或版本不兼容。为保护原数据，当前仅临时保存。');
+}
+function updateFilter() {
+  const old = $('filter').value;
+  $('filter').replaceChildren(new Option('全部项目',''),new Option('未分类','-'));
+  for (const p of projects) $('filter').add(new Option(p,'p'+p));
+  $('filter').value = old;
+}
+
+// 同时只打开一个项目列表。指针点到外部取消草稿，Tab 等普通失焦确认。
+let opened = null;
+document.addEventListener('pointerdown', e => {
+  if (opened && !opened.box.contains(e.target)) opened.cancel();
+},true);
+function reposition() { opened?.place(); }
+window.visualViewport?.addEventListener('resize',reposition);
+window.visualViewport?.addEventListener('scroll',reposition);
+window.addEventListener('resize',reposition);
+window.addEventListener('scroll',reposition);
+function projectField(value, change) {
+  const box = element('div','control combo');
+  box.innerHTML = '<svg><use href="#folder"/></svg><input aria-label="项目" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="选择项目"><svg class="arrow"><use href="#arrow"/></svg>';
+  const input = box.querySelector('input');
+  input.value = value || '';
+  const menu = element('div','menu');
+  menu.setAttribute('role','listbox');
+  menu.id = 'projectMenu';
+  let choices = [], index = -1;
+  function place() {
+    const r = box.getBoundingClientRect(), view = window.visualViewport;
+    const top = view?.offsetTop || 0, bottom = top + (view?.height || innerHeight);
+    const width = Math.min(270,(view?.width || innerWidth)-16);
+    const below = bottom-r.bottom-12, above = r.top-top-12;
+    const up = below < 175 && above > below;
+    menu.style.width = width+'px';
+    menu.style.left = Math.max(8,Math.min(r.left,innerWidth-width-8))+'px';
+    menu.style.maxHeight = Math.max(40,Math.min(230,up ? above : below))+'px';
+    menu.style.top = (up ? r.top-menu.offsetHeight-5 : r.bottom+5)+'px';
+  }
+  function close() {
+    if (opened?.box === box) opened = null;
+    menu.remove();
+    input.setAttribute('aria-expanded','false');
+    input.removeAttribute('aria-controls');
+    input.removeAttribute('aria-activedescendant');
+    index = -1;
+  }
+  function cancel() { input.value = value || ''; close(); }
+  function confirm(raw) {
+    const name = raw.trim();
+    let selected = projects.find(p => normalize(p) === normalize(name)) || null;
+    if (!selected && name) {
+      selected = name;
+      projects.push(name);
+      updateFilter();
+      persist();
+    }
+    const changed = selected !== value;
+    value = selected;
+    cancel();
+    if (changed) change(value);
+  }
+  function show(all) {
+    if (opened?.box !== box) opened?.cancel();
+    opened = {box,cancel,place};
+    input.setAttribute('aria-expanded','true');
+    input.setAttribute('aria-controls',menu.id);
+    input.removeAttribute('aria-activedescendant');
+    index = -1;
+    const q = all ? '' : normalize(input.value);
+    choices = projects.filter(p => normalize(p).includes(q));
+    const create = q && !choices.some(p => normalize(p) === q);
+    if (create) choices.push(input.value.trim());
+    if (!q && value) choices.push('');
+    menu.replaceChildren();
+    choices.forEach((p,i) => {
+      const title = create && i === choices.length-1 ? '回车新建「'+p+'」' : p || '清空项目';
+      const row = element('div','option',title);
+      row.setAttribute('role','option');
+      row.id = 'choice'+i;
+      row.onclick = () => confirm(p);
+      menu.append(row);
+    });
+    if (!choices.length) menu.append(element('div','option','输入项目名称，回车新建'));
+    box.append(menu);
+    menu.scrollTop = 0;
+    place();
+  }
+  menu.onmousedown = e => e.preventDefault();
+  box.onclick = e => {
+    if (menu.contains(e.target)) return;
+    input.focus();
+    show(true);
+  };
+  input.onfocus = () => show(true);
+  input.oninput = () => show(false);
+  input.onblur = () => { if (opened?.box === box) confirm(input.value); };
+  input.onkeydown = e => {
+    if (e.isComposing || !['ArrowUp','ArrowDown','Enter','Escape'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') return cancel();
+    if (e.key === 'Enter') return confirm(choices[index] ?? input.value);
+    if (!menu.isConnected) show(true);
+    if (!choices.length) return;
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    index = index < 0 ? (step === 1 ? 0 : choices.length-1) : (index+step+choices.length)%choices.length;
+    Array.from(menu.children).forEach((row,i) => row.classList.toggle('active',i===index));
+    input.setAttribute('aria-activedescendant',menu.children[index].id);
+    menu.children[index].scrollIntoView({block:'nearest'});
+  };
+  return box;
+}
+function dateField(value,change) {
+  const box = element('div','control date');
+  box.innerHTML = '<svg><use href="#calendar"/></svg><span></span><input type="date" aria-label="预计完成时间"><button class="clearDate" aria-label="清空日期">×</button>';
+  const input = box.querySelector('input'), clear = box.querySelector('button');
+  function display() {
+    box.querySelector('span').textContent = input.value || '预计完成';
+    clear.hidden = !input.value;
+  }
+  input.value = value || '';
+  display();
+  input.onchange = () => { display(); change(input.value || null); };
+  clear.onclick = () => { input.value = ''; input.onchange(); };
+  return box;
+}
+let project = null, due = null;
+function resetFields() {
+  project = due = null;
+  $('fields').replaceChildren(projectField(null,p => project=p),dateField(null,d => due=d));
+}
+function save() {
+  const content = $('note').value.trim();
+  if (!content) { $('note').focus(); return; }
+  const id = crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join('-');
+  const item = {id,content,project,due,status:'todo',createdAt:Date.now()};
+  items.unshift(item);
+  persist();
+  $('note').value = '';
+  resetFields();
+  render();
+  if (!matches(item)) notify('已记录，当前筛选条件隐藏了这条笔记');
+  $('note').focus();
+}
+$('save').onclick = save;
+$('note').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) save(); };
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      !e.target.matches('input,textarea,select')) {
+    e.preventDefault();
+    $('note').focus();
+  }
+});
+function matches(item) {
+  const filter = $('filter').value;
+  return (!current || item.status === current) &&
+    (!filter || (item.project ? 'p'+item.project : '-') === filter) &&
+    item.content.toLowerCase().includes(normalize($('search').value));
+}
+const collator = new Intl.Collator('zh-CN');
+function compare(a,b) {
+  const recent = b.createdAt-a.createdAt;
+  if ($('sort').value === 'due') {
+    if (!a.due || !b.due) return Number(!a.due)-Number(!b.due) || recent;
+    return a.due.length-b.due.length || a.due.localeCompare(b.due) || recent;
+  }
+  if ($('sort').value === 'project') {
+    if (a.project === b.project) return recent;
+    if (!a.project || !b.project) return a.project ? -1 : 1;
+    return collator.compare(a.project,b.project) || (a.project < b.project ? -1 : 1);
+  }
+  return recent;
+}
+function rowFor(item) {
+  const row = element('div','row');
+  function update(field,value) {
+    item[field] = value;
+    persist();
+    render();
+  }
+  const status = element('button','status',states[item.status]);
+  status.dataset.state = item.status;
+  const next = {todo:'doing',doing:'done',done:'todo'}[item.status];
+  status.title = '切换为'+states[next];
+  status.onclick = () => update('status',next);
+  const text = element('button','edit'+(item.status==='done'?' finished':''),item.content || '填写内容');
+  text.onclick = () => {
+    const editor = element('textarea','edit');
+    editor.setAttribute('aria-label','编辑内容');
+    editor.value = item.content;
+    text.replaceWith(editor);
+    editor.style.height = editor.scrollHeight+'px';
+    editor.focus();
+    editor.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') { editor.value = item.content; editor.blur(); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); editor.blur(); }
+    };
+    editor.onblur = () => {
+      const value = editor.value.trim();
+      editor.replaceWith(text);
+      if (value && value !== item.content) {
+        item.content = text.textContent = value;
+        persist();
+        if (!matches(item)) render();
+      }
+    };
+  };
+  row.append(status,text,projectField(item.project,p => update('project',p)),dateField(item.due,d => update('due',d)));
+  return row;
+}
+function render() {
+  if ($('list').contains(opened?.box || null)) opened.cancel();
+  const visible = items.filter(matches).sort(compare);
+  $('tabs').replaceChildren();
+  for (const [state,label] of Object.entries({'':'全部',...states})) {
+    const tab = element('button','tab');
+    tab.dataset.state = state;
+    tab.setAttribute('aria-pressed',String(state===current));
+    if (state) tab.append(document.createElement('i'));
+    tab.append(label,element('span','',items.filter(i => !state || i.status===state).length));
+    tab.onclick = () => { current = state; render(); };
+    $('tabs').append(tab);
+  }
+  const fragment = document.createDocumentFragment();
+  let last;
+  for (const item of visible) {
+    if ($('sort').value === 'project' && last !== item.project) {
+      fragment.append(element('h3','',item.project || '未分类'));
+      last = item.project;
+    }
+    fragment.append(rowFor(item));
+  }
+  $('list').replaceChildren(fragment);
+  $('empty').hidden = !!visible.length;
+  const filtered = current || $('filter').value || $('search').value;
+  $('emptyTitle').textContent = filtered ? '没有匹配的笔记' : '记下第一条笔记';
+  $('hint').textContent = filtered ? '试试其他关键词或筛选条件' : '在上方输入想法或待办，按回车即可保存';
+  $('reset').hidden = !filtered;
+}
+$('search').oninput = $('filter').onchange = $('sort').onchange = render;
+$('reset').onclick = () => { current = $('search').value = $('filter').value = ''; render(); };
+$('exportBtn').onclick = () => {
+  const url = URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'HyperNote-'+Date.now()+'.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+};
+async function restore(file) {
+  if (!file) return;
+  try {
+    const result = merge(JSON.parse(await file.text()));
+    persist();
+    updateFilter();
+    render();
+    notify(result);
+  } catch (error) {
+    notify(error instanceof SyntaxError ? '无法解析 JSON 备份' : '导入失败：'+error.message);
+  }
+}
+$('importBtn').onclick = () => $('file').click();
+$('file').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };
+document.ondragover = e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  document.body.classList.add('drag');
+};
+document.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove('drag'); };
+document.ondrop = e => {
+  e.preventDefault();
+  document.body.classList.remove('drag');
+  restore(e.dataTransfer.files[0]);
+};
+$('today').textContent = new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+resetFields();
+updateFilter();
+render();
+</script>
+</body>
+</html>
