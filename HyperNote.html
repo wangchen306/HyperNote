@@ -65,7 +65,15 @@ kbd{color:#85889c;border:1px solid var(--line);border-radius:6px;padding:1px 8px
 .combo,.date{cursor:pointer}
 .date{position:relative;max-width:165px;white-space:nowrap}
 .dateTrigger{height:100%;flex:1;justify-content:flex-start;gap:inherit}
+.dateTrigger span{overflow:hidden;text-overflow:ellipsis}
+.row .date[data-when=late]{color:#b52d45;background:#fff0f2}
+.row .date[data-when=today]{color:#a34b00;background:#fff3de}
+.row .date[data-when=tomorrow]{color:#2460b3;background:#edf5ff}
+.row .date[data-when=week]{color:var(--purple);background:var(--tint)}
+.row .date[data-when=done]{color:#85899c}
+.row .date .dateTrigger:hover{color:inherit;background:transparent;text-decoration:underline}
 .dateMenu{cursor:default;color:var(--ink);font-size:14px}
+.currentDue{padding:6px 11px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
 .dateMenu button,.customDate{width:100%;height:42px;padding:0 11px;justify-content:space-between;border-radius:7px}
 .dateMenu time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .customDate{display:flex;align-items:center;border-top:1px solid var(--line);margin-top:4px;position:relative;color:var(--purple)}
@@ -80,6 +88,11 @@ kbd{color:#85889c;border:1px solid var(--line);border-radius:6px;padding:1px 8px
 .option:hover,.active{background:var(--tint);color:var(--purple)}
 .tools{margin:36px 0 14px;flex-wrap:wrap}
 #tabs{gap:5px}
+#lateCount{color:#b52d45;background:#ffecef;border-radius:20px;padding:6px 12px;font-size:13px}
+#lateCount[aria-pressed=true]{color:white;background:#b52d45}
+.filters{width:100%}
+.filters label:first-child{flex:1}
+.filters .control:has(#dateFilter.active){border-color:#ad99ee;background:var(--tint);color:var(--purple)}
 .tab{padding:8px 11px;border-radius:9px;color:#616579;gap:7px}
 .tab span{font-size:12px;color:#808297;font-variant-numeric:tabular-nums}
 .tab[aria-pressed=true]{color:var(--purple);background:#ebe7ff;font-weight:600}
@@ -91,7 +104,7 @@ kbd{color:#85889c;border:1px solid var(--line);border-radius:6px;padding:1px 8px
 .filters svg{color:#777b92}
 .filters select{appearance:none;max-width:135px;padding-right:18px;height:100%}
 .filters .arrow{position:absolute;right:8px;width:13px;pointer-events:none}
-#search{width:130px}
+#search{width:100%}
 .board{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #20223403}
 .empty{text-align:center;padding:46px 12px 60px}
 .empty svg{width:184px;height:127px}
@@ -117,7 +130,6 @@ h3:first-child{border-radius:16px 16px 0 0}
 #notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292940;color:white;z-index:20;width:max-content;max-width:90%}
 body.drag:after{content:"松开以合并 JSON 备份";position:fixed;inset:10px;background:#f1eefff2;border:2px dashed var(--purple);display:grid;place-items:center;font-size:20px;color:var(--purple);z-index:30;pointer-events:none}
 @media(max-width:940px){
-.filters{width:100%}.filters label:first-child{flex:1}#search{width:100%}
 .row{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:6px}.edit{grid-column:2/-1}.row .combo{grid-column:2}
 }
 @media(max-width:600px){
@@ -129,7 +141,8 @@ nav button{padding:0 7px;font-size:13px;gap:4px}
 .actions>.flex{flex:1;min-width:190px;gap:5px}.actions .combo{width:auto;flex:1;min-width:82px}
 .actions .control,.row .control{padding:0 6px;gap:4px;font-size:13px}.primary{padding:0 12px;gap:3px;margin-left:auto}
 .tools{margin:24px 0 12px}#tabs{width:100%;justify-content:space-between;gap:0}.tab{padding:7px 5px;font-size:13px;gap:4px}
-.filters{display:grid;grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.filters select{width:100%}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filters select{width:100%}
+.filters .control{padding:0 7px;gap:4px}
 .row{grid-template-columns:1fr 1fr;padding:12px}.row .combo{grid-column:1}.edit{grid-column:1/-1;grid-row:1;padding-left:88px}.status{grid-column:1;grid-row:1;align-self:start;z-index:1}
 .empty{padding:30px 8px 44px}footer{font-size:11px}
 input:focus,.combo input:focus,#search:focus,.edit:focus{font-size:16px}
@@ -169,9 +182,14 @@ HyperNote</div>
 </section>
 <section class="tools" aria-label="筛选与排序">
 <div id="tabs" class="flex"></div>
+<button id="lateCount" hidden aria-pressed="false" title="筛选当前条件下的逾期笔记"></button>
 <div class="flex filters">
 <label class="control"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" placeholder="搜索笔记" aria-label="搜索笔记"></label>
 <label class="control"><svg><use href="#folder"/></svg><select id="filter" aria-label="按项目筛选"></select><svg class="arrow"><use href="#arrow"/></svg></label>
+<label class="control"><svg><use href="#calendar"/></svg><select id="dateFilter" aria-label="按预计完成日期筛选">
+<option value="">全部日期</option><option value="late">已逾期</option><option value="today">今天</option>
+<option value="week">本周</option><option value="next7">未来 7 天</option><option value="none">未设置</option>
+</select><svg class="arrow"><use href="#arrow"/></svg></label>
 <label class="control"><svg viewBox="0 0 24 24"><path d="M6 3v18m-4-4 4 4 4-4M12 5h9m-9 6h6m-6 6h3"/></svg><select id="sort" aria-label="排序"><option value="created">最新创建</option><option value="due">预计完成时间</option><option value="project">项目分组</option></select><svg class="arrow"><use href="#arrow"/></svg></label>
 </div></section>
 <section class="board" aria-label="笔记列表">
@@ -198,7 +216,7 @@ HyperNote</div>
 <h2 id="emptyTitle"></h2><p id="hint"></p><button id="reset">清空筛选</button>
 </div>
 </section>
-<footer><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg>v1.4.0 · 数据仅在本机，建议定期导出备份</footer>
+<footer><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg>v1.5.0 · 数据仅在本机，建议定期导出备份</footer>
 </main>
 <dialog id="safety" aria-labelledby="safetyTitle">
 <div class="flex between"><h2 id="safetyTitle">存储与备份</h2><button id="closeSafety">关闭</button></div>
@@ -580,8 +598,7 @@ async function writePrimary(text) {
   if (await readText(primary) !== previousText) throw Error('changed');
   await writeText(primary,text);
 }
-function localDay() {
-  const now = new Date();
+function localDay(now = new Date()) {
   return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
 }
 async function historyEntries(folder) {
@@ -744,7 +761,7 @@ $('restoreSnapshot').onclick = async () => {
     previousText = text;
     replaceData(data);
     resetUndo();
-    current = $('filter').value = $('search').value = '';
+    clearFilters();
     refreshData();
     saved(Date.now());
     safety.close();
@@ -780,10 +797,11 @@ function placeMenu(box,menu) {
   const top = view?.offsetTop || 0, bottom = top + (view?.height || innerHeight);
   const width = Math.min(270,(view?.width || innerWidth)-16);
   const below = bottom-r.bottom-12, above = r.top-top-12;
-  const up = below < 200 && above > below;
+  const limit = menu.classList.contains('dateMenu') ? 350 : 230;
+  const up = below < limit && above > below;
   menu.style.width = width+'px';
   menu.style.left = Math.max(8,Math.min(r.left,innerWidth-width-8))+'px';
-  menu.style.maxHeight = Math.max(40,Math.min(230,up ? above : below))+'px';
+  menu.style.maxHeight = Math.max(40,Math.min(limit,up ? above : below))+'px';
   menu.style.top = (up ? r.top-menu.offsetHeight-5 : r.bottom+5)+'px';
 }
 function projectField(value, change) {
@@ -873,14 +891,46 @@ function projectField(value, change) {
 // 按本地日历计算，避免 UTC 转换和夏令时造成日期偏移。
 function dateChoices(now = new Date()) {
   const sunday = (7-now.getDay())%7;
-  return [['今天',0],['本周',sunday],['一周内',7]].map(([label,days]) => {
+  const monthEnd = new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate();
+  return [['今天',0],['明天',1],['本周',sunday],['下周一',sunday+1],['一周内',7],['本月底',monthEnd]].map(([label,days]) => {
     const date = new Date(now.getFullYear(),now.getMonth(),now.getDate()+days,12);
-    const pad = n => String(n).padStart(2,'0');
-    const iso = date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate());
-    return {label,iso,weekday:'周'+'日一二三四五六'[date.getDay()]};
+    return {label,iso:localDay(date),weekday:'周'+'日一二三四五六'[date.getDay()]};
   });
 }
-function dateField(value,change) {
+// 比较日历日序号，跨夏令时的 23/25 小时也算一天。
+function dayNumber(iso) { return Date.parse(iso+'T00:00:00Z')/86400000; }
+function calendar(now = new Date()) {
+  const today = dayNumber(localDay(now));
+  const monday = today-(now.getDay()+6)%7;
+  return {today,monday,sunday:monday+6};
+}
+let days = calendar();
+function isLate(item) {
+  return item.status !== 'done' && !!item.due && dayNumber(item.due)<days.today;
+}
+function matchesDate(item,mode) {
+  if (!mode) return true;
+  if (!item.due) return mode === 'none';
+  const day = dayNumber(item.due);
+  switch (mode) {
+    case 'late': return isLate(item);
+    case 'today': return day === days.today;
+    case 'week': return day >= days.monday && day <= days.sunday;
+    case 'next7': return day > days.today && day <= days.today+7;
+    default: return false;
+  }
+}
+function dueLabel(iso,status) {
+  if (!iso || !status) return ['',iso || '预计完成'];
+  if (status === 'done') return ['done',iso];
+  const day = dayNumber(iso), diff = day-days.today;
+  if (diff < 0) return ['late','已逾期 '+(-diff)+' 天'];
+  if (diff === 0) return ['today','今天'];
+  if (diff === 1) return ['tomorrow','明天'];
+  if (day <= days.sunday) return ['week','周'+'一二三四五六日'[day-days.monday]+' · '+iso.slice(5)];
+  return ['',iso];
+}
+function dateField(value,change,status) {
   const box = element('div','control date');
   box.innerHTML = '<button class="dateTrigger" aria-expanded="false"><svg><use href="#calendar"/></svg><span></span></button><button class="clearDate" aria-label="清空日期">×</button>';
   const trigger = box.querySelector('.dateTrigger'), clear = box.querySelector('.clearDate');
@@ -889,8 +939,11 @@ function dateField(value,change) {
   custom.innerHTML = '其他日期<svg><use href="#calendar"/></svg><input type="date" aria-label="自选预计完成日期">';
   const input = custom.querySelector('input');
   function display() {
-    trigger.querySelector('span').textContent = input.value || '预计完成';
-    trigger.setAttribute('aria-label','预计完成日期'+(input.value || '，未设置'));
+    const [when,label] = dueLabel(input.value,status);
+    box.dataset.when = when;
+    trigger.querySelector('span').textContent = label;
+    trigger.title = input.value || '设置预计完成日期';
+    trigger.setAttribute('aria-label','预计完成日期 '+(input.value || '未设置')+(when && when!=='done'?'，'+label:''));
     clear.hidden = !input.value;
   }
   function cancel() {
@@ -909,6 +962,7 @@ function dateField(value,change) {
     if (menu.isConnected) return cancel();
     opened?.cancel();
     menu.replaceChildren();
+    if (input.value) menu.append(element('div','currentDue','当前日期 · '+input.value));
     for (const {label,iso,weekday} of dateChoices()) {
       const option = element('button','',label);
       const time = element('time','',weekday+' · '+iso);
@@ -919,10 +973,11 @@ function dateField(value,change) {
     }
     menu.append(custom);
     box.append(menu);
+    menu.scrollTop = 0;
     trigger.setAttribute('aria-expanded','true');
     opened = {box,cancel,place:() => placeMenu(box,menu)};
     reposition();
-    menu.firstElementChild.focus({preventScroll:true});
+    menu.querySelector('button').focus({preventScroll:true});
   };
   box.onkeydown = e => {
     if (e.key === 'Escape' && menu.isConnected) {
@@ -972,11 +1027,14 @@ document.addEventListener('keydown', e => {
     $('note').focus();
   }
 });
-function matches(item) {
+function matchesOtherFilters(item) {
   const filter = $('filter').value;
   return (!current || item.status === current) &&
     (!filter || (item.project ? 'p'+item.project : '-') === filter) &&
     item.content.toLowerCase().includes(normalize($('search').value));
+}
+function matches(item) {
+  return matchesOtherFilters(item) && matchesDate(item,$('dateFilter').value);
 }
 const collator = new Intl.Collator('zh-CN');
 function compare(a,b) {
@@ -1029,12 +1087,21 @@ function rowFor(item) {
       }
     };
   };
-  row.append(status,text,projectField(item.project,p => update('project',p)),dateField(item.due,d => update('due',d)));
+  row.append(status,text,projectField(item.project,p => update('project',p)),dateField(item.due,d => update('due',d),item.status));
   return row;
 }
 function render() {
+  days = calendar();
+  const matching = items.filter(matchesOtherFilters);
+  const mode = $('dateFilter').value;
+  $('dateFilter').classList.toggle('active',!!mode);
+  const count = matching.filter(isLate).length;
+  const late = $('lateCount');
+  late.hidden = !count;
+  late.textContent = '已逾期 '+count+' 条';
+  late.setAttribute('aria-pressed',String($('dateFilter').value === 'late'));
   if ($('list').contains(opened?.box || null)) opened.cancel();
-  const visible = items.filter(matches).sort(compare);
+  const visible = matching.filter(item=>matchesDate(item,mode)).sort(compare);
   $('tabs').replaceChildren();
   for (const [state,label] of Object.entries({'':'全部',...states})) {
     const tab = element('button','tab');
@@ -1056,13 +1123,20 @@ function render() {
   }
   $('list').replaceChildren(fragment);
   $('empty').hidden = !!visible.length;
-  const filtered = current || $('filter').value || $('search').value;
+  const filtered = current || $('filter').value || $('search').value || $('dateFilter').value;
   $('emptyTitle').textContent = filtered ? '没有匹配的笔记' : '记下第一条笔记';
   $('hint').textContent = filtered ? '试试其他关键词或筛选条件' : '在上方输入想法或待办，按回车即可保存';
   $('reset').hidden = !filtered;
 }
-$('search').oninput = $('filter').onchange = $('sort').onchange = render;
-$('reset').onclick = () => { current = $('search').value = $('filter').value = ''; render(); };
+function clearFilters() {
+  current = $('search').value = $('filter').value = $('dateFilter').value = '';
+}
+$('search').oninput = $('filter').onchange = $('dateFilter').onchange = $('sort').onchange = render;
+$('reset').onclick = () => { clearFilters(); render(); };
+$('lateCount').onclick = () => {
+  $('dateFilter').value = $('dateFilter').value === 'late' ? '' : 'late';
+  render();
+};
 $('exportBtn').onclick = () => {
   const url = URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));
   const link = document.createElement('a');
@@ -1098,10 +1172,29 @@ document.ondrop = e => {
   document.body.classList.remove('drag');
   restore(e.dataTransfer.files[0]);
 };
-$('today').textContent = new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+// 页面跨天或从休眠恢复时刷新日期，正在编辑正文或项目时等用户结束编辑。
+let dayTimer, displayedDay;
+function refreshDay() {
+  clearTimeout(dayTimer);
+  const now = new Date(), today = localDay(now);
+  if (today !== displayedDay) {
+    if (document.querySelector('.row textarea, .row .combo:focus-within')) {
+      dayTimer = setTimeout(refreshDay,1000);
+      return;
+    }
+    displayedDay = today;
+    $('today').textContent = now.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+    if (opened?.box.classList.contains('date')) opened.cancel();
+    render();
+  }
+  const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  dayTimer = setTimeout(refreshDay,midnight-now+50);
+}
+window.addEventListener('focus',refreshDay);
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refreshDay(); });
 resetFields();
 updateFilter();
-render();
+refreshDay();
 linkFile(true);
 </script>
 </body>
