@@ -48,8 +48,14 @@ kbd{color:#85889c;border:1px solid var(--line);border-radius:6px;padding:1px 8px
 .combo .arrow{width:14px;pointer-events:none}
 .combo,.date{cursor:pointer}
 .date{position:relative;max-width:165px;white-space:nowrap}
-.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+.dateTrigger{height:100%;flex:1;justify-content:flex-start;gap:inherit}
+.dateMenu{cursor:default;color:var(--ink);font-size:14px}
+.dateMenu button,.customDate{width:100%;height:42px;padding:0 11px;justify-content:space-between;border-radius:7px}
+.dateMenu time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.customDate{display:flex;align-items:center;border-top:1px solid var(--line);margin-top:4px;position:relative;color:var(--purple)}
+.customDate:hover,.customDate:focus-within{background:var(--tint)}
+.customDate input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.customDate input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
 .clearDate{font-size:17px;z-index:1;width:20px;border-radius:5px}
 .primary{background:var(--purple);border-radius:10px;color:white;font-size:15px;font-weight:600;height:40px;padding:0 24px;box-shadow:0 3px 6px #5138ae1c}
 .primary:hover{background:#5333c4;color:white}
@@ -201,19 +207,21 @@ function warn(message) {
   $('warning').textContent = message + ' 请在关闭前导出备份。';
   $('warning').hidden = false;
 }
-function snapshot() {
-  return JSON.stringify({version:1, items, projects});
+function snapshot(indent = 2) {
+  return JSON.stringify({version:1, items, projects},null,indent);
 }
 // 浏览器副本额外记录尚未写入主文件的编辑，文件和手动导出仍使用 v1 格式。
 const pendingEdits = new Map();
 function rememberOriginal(item) {
   if (!pendingEdits.has(item.id)) pendingEdits.set(item.id,JSON.stringify(item));
 }
-let backupFailed = false;
+let backupFailed = false, backupTime = null;
 function backup() {
   if (storageBlocked) return;
   try {
-    localStorage.setItem(key, JSON.stringify({version:1,items,projects,pendingEdits:[...pendingEdits]}));
+    const savedAt = Date.now();
+    localStorage.setItem(key, JSON.stringify({version:1,items,projects,pendingEdits:[...pendingEdits],savedAt}));
+    backupTime = savedAt;
     backupFailed = false;
     $('warning').hidden = true;
   } catch {
@@ -264,6 +272,7 @@ try {
   if (raw !== null) {
     const data = JSON.parse(raw);
     merge(data);
+    if (Number.isFinite(data.savedAt)) backupTime = data.savedAt;
     if (Array.isArray(data.pendingEdits)) {
       for (const pair of data.pendingEdits) {
         if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') {
@@ -282,13 +291,23 @@ const pathKey = location.pathname;
 let directory, primary, previousText, writing = false, dirty = false;
 const connect = $('connect');
 
+function timeSuffix(timestamp) {
+  if (!timestamp) return '';
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2,'0');
+  return ' · '+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+
+    ' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':');
+}
 function fileStatus(message, color = '#eea538') {
   $('storage').style.setProperty('--dot',color);
   $('fileState').textContent = message;
 }
+let fallbackReason = '';
 function fallback(reason = '') {
   primary = null;
-  const where = storageBlocked || backupFailed ? '仅在当前页面' : '仅保存在浏览器';
+  fallbackReason = reason;
+  const where = storageBlocked || backupFailed ? '仅在当前页面' : '仅保存在浏览器'+timeSuffix(backupTime);
   fileStatus(reason ? reason+' · '+where : where+' · 选择 HTML 所在目录后将自动保存到 '+fileName,reason ? '#d65454' : undefined);
   connect.hidden = !window.showDirectoryPicker;
   connect.textContent = directory ? '重新授权' : '开启自动保存';
@@ -319,7 +338,7 @@ function persist() {
   if (primary) {
     dirty = true;
     flush();
-  } else if (backupFailed && !connect.disabled) fallback('浏览器保存失败');
+  } else if (!connect.disabled) fallback(fallbackReason);
 }
 async function readText(handle) {
   return (await handle.getFile()).text();
@@ -350,7 +369,7 @@ async function flush() {
       if (navigator.locks) await navigator.locks.request(fileName,write);
       else await write();
     }
-    saved();
+    saved(Date.now());
   } catch (error) {
     directory = null;
     fallback(error.message === 'changed' ? '文件已被修改，请重新关联' : '文件写入失败，请重新关联');
@@ -358,10 +377,10 @@ async function flush() {
     writing = false;
   }
 }
-function saved() {
+function saved(timestamp) {
   pendingEdits.clear();
   backup();
-  fileStatus('已保存至 '+fileName,'#27ad88');
+  fileStatus('已保存至 '+fileName+timeSuffix(timestamp),'#27ad88');
   connect.hidden = true;
 }
 window.addEventListener('beforeunload', e => {
@@ -402,16 +421,19 @@ function reconcile(text) {
   if (conflicts) notify(conflicts+' 条笔记存在冲突，已同时保留文件和浏览器版本');
   updateFilter();
   render();
-  return !text || original !== snapshot();
+  // 用紧凑格式比较内容，避免仅因缩进不同就重写旧文件。
+  return !text || original !== snapshot(0);
 }
 async function attach(folder, startup) {
   const htmlName = decodeURIComponent(pathKey.split('/').pop());
   try { await folder.getFileHandle(htmlName); }
   catch { throw Error('folder'); }
-  let handle, text = '';
+  let handle, modified, text = '';
   try {
     handle = await folder.getFileHandle(fileName);
-    text = await readText(handle);
+    const file = await handle.getFile();
+    modified = file.lastModified;
+    text = await file.text();
     // 首次建文件后若写入被中断，允许用户手动重新初始化零字节文件。
     if (!text && (startup || !confirm(fileName+' 是空文件。要用当前浏览器中的笔记初始化它吗？'))) {
       throw Error('invalid');
@@ -430,7 +452,7 @@ async function attach(folder, startup) {
   if (dirty) {
     backup();
     await flush();
-  } else saved();
+  } else saved(modified);
   if (primary) directoryHandle(folder).catch(() => notify('下次打开时需重新选择目录'));
 }
 async function linkFile(startup) {
@@ -465,7 +487,7 @@ function updateFilter() {
   $('filter').value = old;
 }
 
-// 同时只打开一个项目列表。指针点到外部取消草稿，Tab 等普通失焦确认。
+// 项目和日期共用浮层定位，同时只展开一个。点击外部取消项目草稿。
 let opened = null;
 document.addEventListener('pointerdown', e => {
   if (opened && !opened.box.contains(e.target)) opened.cancel();
@@ -475,6 +497,17 @@ window.visualViewport?.addEventListener('resize',reposition);
 window.visualViewport?.addEventListener('scroll',reposition);
 window.addEventListener('resize',reposition);
 window.addEventListener('scroll',reposition);
+function placeMenu(box,menu) {
+  const r = box.getBoundingClientRect(), view = window.visualViewport;
+  const top = view?.offsetTop || 0, bottom = top + (view?.height || innerHeight);
+  const width = Math.min(270,(view?.width || innerWidth)-16);
+  const below = bottom-r.bottom-12, above = r.top-top-12;
+  const up = below < 200 && above > below;
+  menu.style.width = width+'px';
+  menu.style.left = Math.max(8,Math.min(r.left,innerWidth-width-8))+'px';
+  menu.style.maxHeight = Math.max(40,Math.min(230,up ? above : below))+'px';
+  menu.style.top = (up ? r.top-menu.offsetHeight-5 : r.bottom+5)+'px';
+}
 function projectField(value, change) {
   const box = element('div','control combo');
   box.innerHTML = '<svg><use href="#folder"/></svg><input aria-label="项目" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="选择项目"><svg class="arrow"><use href="#arrow"/></svg>';
@@ -484,17 +517,7 @@ function projectField(value, change) {
   menu.setAttribute('role','listbox');
   menu.id = 'projectMenu';
   let choices = [], index = -1;
-  function place() {
-    const r = box.getBoundingClientRect(), view = window.visualViewport;
-    const top = view?.offsetTop || 0, bottom = top + (view?.height || innerHeight);
-    const width = Math.min(270,(view?.width || innerWidth)-16);
-    const below = bottom-r.bottom-12, above = r.top-top-12;
-    const up = below < 175 && above > below;
-    menu.style.width = width+'px';
-    menu.style.left = Math.max(8,Math.min(r.left,innerWidth-width-8))+'px';
-    menu.style.maxHeight = Math.max(40,Math.min(230,up ? above : below))+'px';
-    menu.style.top = (up ? r.top-menu.offsetHeight-5 : r.bottom+5)+'px';
-  }
+  const place = () => placeMenu(box,menu);
   function close() {
     if (opened?.box === box) opened = null;
     menu.remove();
@@ -569,18 +592,72 @@ function projectField(value, change) {
   };
   return box;
 }
+// 按本地日历计算，避免 UTC 转换和夏令时造成日期偏移。
+function dateChoices(now = new Date()) {
+  const sunday = (7-now.getDay())%7;
+  return [['今天',0],['本周',sunday],['一周内',7]].map(([label,days]) => {
+    const date = new Date(now.getFullYear(),now.getMonth(),now.getDate()+days,12);
+    const pad = n => String(n).padStart(2,'0');
+    const iso = date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate());
+    return {label,iso,weekday:'周'+'日一二三四五六'[date.getDay()]};
+  });
+}
 function dateField(value,change) {
   const box = element('div','control date');
-  box.innerHTML = '<svg><use href="#calendar"/></svg><span></span><input type="date" aria-label="预计完成时间"><button class="clearDate" aria-label="清空日期">×</button>';
-  const input = box.querySelector('input'), clear = box.querySelector('button');
+  box.innerHTML = '<button class="dateTrigger" aria-expanded="false"><svg><use href="#calendar"/></svg><span></span></button><button class="clearDate" aria-label="清空日期">×</button>';
+  const trigger = box.querySelector('.dateTrigger'), clear = box.querySelector('.clearDate');
+  const menu = element('div','menu dateMenu');
+  const custom = element('label','customDate');
+  custom.innerHTML = '其他日期<svg><use href="#calendar"/></svg><input type="date" aria-label="自选预计完成日期">';
+  const input = custom.querySelector('input');
   function display() {
-    box.querySelector('span').textContent = input.value || '预计完成';
+    trigger.querySelector('span').textContent = input.value || '预计完成';
+    trigger.setAttribute('aria-label','预计完成日期'+(input.value || '，未设置'));
     clear.hidden = !input.value;
   }
+  function cancel() {
+    if (opened?.box === box) opened = null;
+    menu.remove();
+    trigger.setAttribute('aria-expanded','false');
+  }
+  function selectDate(date) {
+    input.value = date;
+    cancel();
+    display();
+    trigger.focus({preventScroll:true});
+    change(input.value || null);
+  }
+  trigger.onclick = () => {
+    if (menu.isConnected) return cancel();
+    opened?.cancel();
+    menu.replaceChildren();
+    for (const {label,iso,weekday} of dateChoices()) {
+      const option = element('button','',label);
+      const time = element('time','',weekday+' · '+iso);
+      time.dateTime = iso;
+      option.append(time);
+      option.onclick = () => selectDate(iso);
+      menu.append(option);
+    }
+    menu.append(custom);
+    box.append(menu);
+    trigger.setAttribute('aria-expanded','true');
+    opened = {box,cancel,place:() => placeMenu(box,menu)};
+    reposition();
+    menu.firstElementChild.focus({preventScroll:true});
+  };
+  box.onkeydown = e => {
+    if (e.key === 'Escape' && menu.isConnected) {
+      e.stopPropagation();
+      cancel();
+      trigger.focus();
+    }
+  };
+  box.onfocusout = e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) cancel(); };
   input.value = value || '';
   display();
-  input.onchange = () => { display(); change(input.value || null); };
-  clear.onclick = () => { input.value = ''; input.onchange(); };
+  input.onchange = () => selectDate(input.value);
+  clear.onclick = () => selectDate('');
   return box;
 }
 let project = null, due = null;
