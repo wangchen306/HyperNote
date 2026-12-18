@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>HyperNote · 我的笔记</title>
+<style>
+:root{--purple:#6545d9;--ink:#202234;--muted:#74778c;--line:#e5e5ef;--tint:#f1eeff}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fc;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit;background:transparent;border:0;min-width:0;padding:0}
+button,select,input[type=date]{cursor:pointer}
+button,.flex,.control{display:flex;align-items:center;gap:8px}
+button{justify-content:center;white-space:nowrap}
+button:hover,.control:hover{color:var(--purple);background:var(--tint)}
+:focus-visible{outline:2px solid #987cfb;outline-offset:2px}
+input:focus,select:focus{outline:none}
+.control:focus-within,.edit:focus{box-shadow:0 0 0 2px #b8a9fb}
+svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1040px,92%);margin:auto}
+nav,.heading,.tools,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{height:76px}
+.brand{font-size:22px;letter-spacing:-.8px;font-weight:750;gap:10px}
+.brand svg{width:35px;height:35px}
+.local{margin:18px 0 -14px;font-size:13px;color:#686b81;--dot:#eea538}
+.local:before{flex:none}
+#fileState{flex:1;overflow-wrap:anywhere}
+#connect,#manage,#undo,dialog button{padding:6px 10px;color:var(--purple);background:var(--tint);border-radius:8px}
+button:disabled{opacity:.5;cursor:default}
+#undo,#manage{background:transparent}
+#undo:hover,#manage:hover{background:var(--tint)}
+dialog{width:min(540px,94vw);border:1px solid var(--line);border-radius:18px;padding:22px;color:var(--ink);max-height:88dvh;box-shadow:0 16px 60px #21164333}
+dialog::backdrop{background:#22203d55}
+dialog h2{margin:0}
+dialog p{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+dialog .flex{flex-wrap:wrap}
+dialog .between{justify-content:space-between}
+#categories{margin-left:auto;color:var(--purple);padding:7px 9px;border-radius:8px}
+.swatch{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;margin-right:8px;box-shadow:inset 0 0 0 1px #2224;vertical-align:middle}
+.categoryRow{padding:12px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.categoryRow strong{flex:1;min-width:100px;overflow-wrap:anywhere}
+.categoryRow small{white-space:nowrap;font-size:13px;color:var(--muted)}
+#categoryDialog .danger{color:#b52d45;background:#fff0f2}
+#categoryDialog .primary{color:white;background:var(--purple)}
+#categoryForm label{display:block;margin:14px 0 6px;font-weight:600}
+#categoryForm :is(input[type=text],select){border:1px solid #d6d6e5;border-radius:8px;padding:9px;width:100%;background:white}
+#categoryForm :is(input,select):focus{outline:2px solid #987cfb}
+#palette button[data-color]{width:26px;height:26px;border-radius:50%;padding:0;border:1px solid #2222}
+#palette [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+#palette input{width:38px;height:32px;cursor:pointer}
+#palette{gap:12px}
+#categoryDialog #categoryList{max-height:60dvh;overflow-y:auto}
+#categoryForm .actions{margin-top:18px}
+#categoryError{color:#ac2940}
+@media(max-width:520px){#categoryDialog{padding:16px}.categoryRow strong{min-width:60%}.categoryRow .flex{width:100%}}
+#safety hr{border:none;border-top:1px solid var(--line);margin:18px 0}
+#safety #historyInfo{color:#745122}
+#historyList{max-height:32vh;overflow:auto}
+#historyList>div{padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+#previewText{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f8fc;max-height:28vh;overflow:auto;padding:12px;border-radius:10px;font:inherit}
+#restoreSnapshot{background:var(--purple);color:white}
+@media(max-width:600px){#storage{flex-wrap:wrap;gap:4px}#fileState{flex-basis:90%}#manage{margin-left:auto}}
+.local:before,.tab i,.status:before{content:"";width:7px;height:7px;background:var(--dot,#27ad88);border-radius:50%}
+nav button,.control{height:37px;border-radius:9px;padding:0 12px;color:#52556c}
+.outline,.tools .control{border:1px solid #dddfea;background:white}
+.heading{margin:44px 0 19px;align-items:baseline}
+h1{margin:0;font-size:29px;letter-spacing:-.8px}
+#today,footer,.empty p{color:var(--muted);font-size:13px}
+#capture{background:white;border:1px solid #d9d2fa;border-radius:18px;padding:20px 22px 16px;box-shadow:0 5px 20px #5138ae0c,0 2px 5px #5138ae05}
+#capture:focus-within{border-color:#a993ff;box-shadow:0 0 0 3px #7858ff10}
+.write{gap:13px;min-height:44px;margin-bottom:17px}
+.write svg{color:var(--purple);width:22px;height:22px}
+#note{flex:1;font-size:17px;padding:6px 0}
+::placeholder{color:#9496a9;opacity:1}
+kbd{color:#85889c;border:1px solid var(--line);border-radius:6px;padding:1px 8px;background:#fafaff}
+.actions{border-top:1px solid #efeff6;padding-top:14px}
+.actions .control{background:#f6f6fb}
+.combo{position:relative;width:152px}
+.combo input{width:100%}
+.combo .arrow{width:14px;pointer-events:none}
+.combo,.date{cursor:pointer}
+.date{position:relative;max-width:165px;white-space:nowrap}
+.dateTrigger{height:100%;flex:1;justify-content:flex-start;gap:inherit}
+.dateTrigger span{overflow:hidden;text-overflow:ellipsis}
+.row .date[data-when=late]{color:#b52d45;background:#fff0f2}
+.row .date[data-when=today]{color:#a34b00;background:#fff3de}
+.row .date[data-when=tomorrow]{color:#2460b3;background:#edf5ff}
+.row .date[data-when=week]{color:var(--purple);background:var(--tint)}
+.row .date[data-when=done]{color:#85899c}
+.row .date .dateTrigger:hover{color:inherit;background:transparent;text-decoration:underline}
+.dateMenu{cursor:default;color:var(--ink);font-size:14px}
+.currentDue{padding:6px 11px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
+.dateMenu button,.customDate{width:100%;height:42px;padding:0 11px;justify-content:space-between;border-radius:7px}
+.dateMenu time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.customDate{display:flex;align-items:center;border-top:1px solid var(--line);margin-top:4px;position:relative;color:var(--purple)}
+.customDate:hover,.customDate:focus-within{background:var(--tint)}
+.customDate input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.customDate input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+.clearDate{font-size:17px;z-index:1;width:20px;border-radius:5px}
+.primary{background:var(--purple);border-radius:10px;color:white;font-size:15px;font-weight:600;height:40px;padding:0 24px;box-shadow:0 3px 6px #5138ae1c}
+.primary:hover{background:#5333c4;color:white}
+.menu{position:fixed;z-index:10;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #24223c24;padding:5px;overflow:auto;overscroll-behavior:contain}
+.option{padding:10px;border-radius:7px;cursor:pointer;overflow-wrap:anywhere}
+.option:hover,.active{background:var(--tint);color:var(--purple)}
+.tools{margin:36px 0 14px;flex-wrap:wrap}
+#tabs{gap:5px}
+#lateCount{color:#b52d45;background:#ffecef;border-radius:20px;padding:6px 12px;font-size:13px}
+#lateCount[aria-pressed=true]{color:white;background:#b52d45}
+.filters{width:100%}
+.filters label:first-child{flex:1}
+.filters .control:has(#dateFilter.active){border-color:#ad99ee;background:var(--tint);color:var(--purple)}
+.tab{padding:8px 11px;border-radius:9px;color:#616579;gap:7px}
+.tab span{font-size:12px;color:#808297;font-variant-numeric:tabular-nums}
+.tab[aria-pressed=true]{color:var(--purple);background:#ebe7ff;font-weight:600}
+.tab[aria-pressed=true] span{color:inherit}
+[data-state=todo]{--dot:#999fb3}
+[data-state=doing]{--dot:#eea538}
+[data-state=done]{--dot:#24ae86}
+.filters .control{position:relative;font-size:13px;padding:0 10px;gap:7px;min-width:0}
+.filters svg{color:#777b92}
+.filters select{appearance:none;max-width:135px;padding-right:18px;height:100%}
+.filters .arrow{position:absolute;right:8px;width:13px;pointer-events:none}
+#search{width:100%}
+.board{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #20223403}
+.empty{text-align:center;padding:46px 12px 60px}
+.empty svg{width:184px;height:127px}
+h2{font-size:17px;margin:10px 0 5px}
+.empty p{margin:0}
+#reset{margin:12px auto 0;color:var(--purple);padding:6px 12px;border-radius:8px}
+footer{display:flex;justify-content:center;align-items:center;gap:7px;margin:24px 0 32px;font-size:12px}
+footer svg{width:15px}
+.row{display:grid;align-items:center;grid-template-columns:86px minmax(0,1fr) 152px 164px;gap:12px;padding:14px 18px}
+.row+.row{border-top:1px solid #eeeef5}
+.status{background:#f1f2f7;color:#61667d;border-radius:20px;font-size:13px;width:78px;height:31px}
+.status[data-state=doing]{color:#985b07;background:#fff4de}
+.status[data-state=done]{color:#128065;background:#dff8ee}
+.status:hover{filter:brightness(.96)}
+.edit{cursor:text;border-radius:6px;padding:6px;font-size:15px;text-align:left;justify-content:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;display:block;width:100%}
+textarea{font:inherit;color:inherit;border:0;resize:vertical;outline:0}
+.finished{color:#9194a6;text-decoration:line-through}
+.row .control{font-size:13px;width:100%;min-width:0;color:#676b82;padding:0 7px}
+.row .combo svg:first-child{color:#9075eb}
+h3{margin:0;background:#f5f3ff;color:#655593;padding:10px 18px;font-size:13px;overflow-wrap:anywhere}
+h3:first-child{border-radius:16px 16px 0 0}
+#warning,#notice{background:#fff2d8;color:#855004;padding:12px 16px;border-radius:10px;margin:12px auto}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292940;color:white;z-index:20;width:max-content;max-width:90%}
+body.drag:after{content:"松开以合并 JSON 备份";position:fixed;inset:10px;background:#f1eefff2;border:2px dashed var(--purple);display:grid;place-items:center;font-size:20px;color:var(--purple);z-index:30;pointer-events:none}
+@media(max-width:940px){
+.row{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:6px}.edit{grid-column:2/-1}.row .combo{grid-column:2}
+}
+@media(max-width:600px){
+nav{height:62px}.brand{font-size:19px;gap:6px}.brand svg{width:29px;height:29px}kbd{display:none}
+.local{font-size:12px;margin-bottom:-6px}
+nav button{padding:0 7px;font-size:13px;gap:4px}
+.heading{margin:26px 0 14px}h1{font-size:24px}
+#capture{padding:12px}.write{margin-bottom:10px}.actions{padding-top:11px;gap:6px;flex-wrap:wrap}
+.actions>.flex{flex:1;min-width:190px;gap:5px}.actions .combo{width:auto;flex:1;min-width:82px}
+.actions .control,.row .control{padding:0 6px;gap:4px;font-size:13px}.primary{padding:0 12px;gap:3px;margin-left:auto}
+.tools{margin:24px 0 12px}#tabs{width:100%;justify-content:space-between;gap:0}.tab{padding:7px 5px;font-size:13px;gap:4px}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filters select{width:100%}
+.filters .control{padding:0 7px;gap:4px}
+.row{grid-template-columns:1fr 1fr;padding:12px}.row .combo{grid-column:1}.edit{grid-column:1/-1;grid-row:1;padding-left:88px}.status{grid-column:1;grid-row:1;align-self:start;z-index:1}
+.empty{padding:30px 8px 44px}footer{font-size:11px}
+input:focus,.combo input:focus,#search:focus,.edit:focus{font-size:16px}
+}
+
+.priority select{height:100%;cursor:pointer;appearance:none;padding:0 20px 0 0;position:relative;z-index:1}
+.priority{position:relative;gap:5px}
+.priority .arrow{position:absolute;right:6px;width:13px;pointer-events:none}
+.priority:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.control.priority[data-level="0"]{background:#eef3f9;color:#496282}
+.control.priority[data-level="1"]{background:#fff4de;color:#945207}
+.control.priority[data-level="2"]{background:#ffebef;color:#b12448}
+.priority option{background:white;color:var(--ink)}
+.row .priority{width:max-content;height:31px}
+.remove{width:32px;height:32px;border-radius:8px;color:#868aa1}
+.remove:hover{background:#fff0f2;color:#b52d45}
+#openTrash,#changes{padding:7px;border-radius:8px;color:var(--purple)}
+#trashList article{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;gap:14px}
+#trashList article div{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#trashList small{display:block;color:var(--muted);margin-top:5px}
+footer{flex-wrap:wrap}
+@media(min-width:941px){.row{grid-template-columns:80px minmax(0,1fr) 142px 158px 106px 32px;gap:9px}}
+@media(min-width:601px) and (max-width:940px){
+.row{grid-template-columns:80px 1fr 1fr 106px 32px}
+.edit{grid-column:2/5}.remove{grid-column:5;grid-row:1}
+}
+@media(max-width:600px){
+#fields{flex-wrap:wrap}
+#fields .combo{flex-basis:100%}
+.row{grid-template-columns:1fr 1fr 32px}
+.edit{grid-column:1/3}.remove{grid-column:3;grid-row:1}
+.row .date{grid-column:2/4}.row .priority{grid-column:1/3}
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</defs></svg>
+<header><nav>
+<div class="brand flex">
+<svg viewBox="0 0 36 36" stroke="none"><rect width="36" height="36" rx="10" fill="#6545d9"/><path d="M10 10h15v17H10z" fill="#bcb0ff"/><path d="M10 10 25 7v17l-15 3z" fill="white"/><path stroke="#6545d9" d="m14 15 7-1.5m-7 6 5-1"/></svg>
+HyperNote</div>
+<div class="flex">
+<button id="importBtn" title="选择或拖入 JSON 备份"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>导入</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<button class="outline" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出备份</button>
+</div></nav></header>
+<main>
+<div class="local flex" id="storage">
+<span id="fileState" role="status">正在检查本地文件…</span>
+<button id="connect" disabled>开启自动保存</button>
+<button id="undo" title="撤销上一步 (Ctrl+Z)" disabled>撤销</button>
+<button id="manage" disabled>存储与备份</button>
+</div>
+<div id="warning" role="alert" hidden></div>
+<div class="heading"><h1>我的笔记</h1><span id="today"></span></div>
+<section id="capture" aria-label="快速记录">
+<div class="flex write"><svg viewBox="0 0 24 24"><path d="m4 15 12-12q2-2 5 1 1 2-1 4L8 20l-6 2zM14 5l5 5M4 15l4 5"/></svg>
+<input id="note" placeholder="记下想法或待办，回车保存…" aria-label="笔记内容" autocomplete="off"><kbd>/</kbd></div>
+<div class="actions"><div class="flex" id="fields"></div>
+<button id="save" class="primary"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button></div>
+</section>
+<section class="tools" aria-label="筛选与排序">
+<div id="tabs" class="flex"></div>
+<button id="lateCount" hidden aria-pressed="false" title="筛选当前条件下的逾期笔记"></button>
+<button id="categories" aria-haspopup="dialog"><svg><use href="#folder"/></svg>分类管理</button>
+<button id="openTrash" aria-haspopup="dialog"><svg><use href="#bin"/></svg>回收站 <span id="trashCount"></span></button>
+<div class="flex filters">
+<label class="control"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" placeholder="搜索笔记" aria-label="搜索笔记"></label>
+<label class="control"><svg><use href="#folder"/></svg><select id="filter" aria-label="按项目筛选"></select><svg class="arrow"><use href="#arrow"/></svg></label>
+<label class="control"><svg><use href="#calendar"/></svg><select id="dateFilter" aria-label="按预计完成日期筛选">
+<option value="">全部日期</option><option value="late">已逾期</option><option value="today">今天</option>
+<option value="week">本周</option><option value="next7">未来 7 天</option><option value="none">未设置</option>
+</select><svg class="arrow"><use href="#arrow"/></svg></label>
+<label class="control"><svg viewBox="0 0 24 24"><path d="M6 3v18m-4-4 4 4 4-4M12 5h9m-9 6h6m-6 6h3"/></svg><select id="sort" aria-label="排序"><option value="priority">优先级从高到低</option><option value="created">最新创建</option><option value="due">预计完成时间</option><option value="project">项目分组</option></select><svg class="arrow"><use href="#arrow"/></svg></label>
+</div></section>
+<section class="board" aria-label="笔记列表">
+<div id="list"></div>
+<div class="empty" id="empty">
+<svg viewBox="0 0 184 127" aria-hidden="true">
+<ellipse cx="92" cy="109" rx="62" ry="6" fill="#eeebfb" stroke="none"/>
+<path d="M23 84Q1 54 41 53T144 74q38 5 23-23" stroke="#cbc1fb" stroke-dasharray="3 5"/>
+<g transform="rotate(-10 90 65)" stroke="#7454df" stroke-width="2">
+<rect x="57" y="22" width="66" height="84" rx="8" fill="#9276f6"/>
+<rect x="53" y="17" width="66" height="84" rx="8" fill="#e5deff"/>
+<rect x="53" y="14" width="66" height="82" rx="8" fill="#faf9ff"/>
+<path d="M65 15v80" stroke="#d8cdfd"/>
+<path d="M49 30h9m-9 13h9m-9 13h9m-9 13h9m-9 13h9"/>
+<path d="M96 14v22l6-5 6 5V14z" fill="#ffd270"/>
+<path d="M75 43h26M75 54h22M75 65h14" stroke="#b7a6f9" stroke-width="3"/>
+</g>
+<g transform="rotate(36 126 73)" stroke="#6745d5" stroke-width="2">
+<path d="M120 46q6-8 12 0v49l-6 12-6-12z" fill="#ffda86"/>
+<path d="M120 53h12v40h-12z" fill="#ab92ff"/><path d="M126 57v32" stroke="white"/></g>
+<path d="m143 12 3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffcb58" stroke="none"/>
+<path d="M28 28v10m-5-5h10m123 49v8m-4-4h8" stroke="#997bff" stroke-width="2.5"/>
+</svg>
+<h2 id="emptyTitle"></h2><p id="hint"></p><button id="reset">清空筛选</button>
+</div>
+</section>
+<footer><svg viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg><button id="changes">v2.1.0 更新日志</button> · 数据仅在本机，建议定期导出备份</footer>
+</main>
+<dialog id="categoryDialog" aria-labelledby="categoryTitle">
+<div class="flex between"><h2 id="categoryTitle">分类管理</h2><button id="closeCategories">关闭</button></div>
+<p id="categoryInfo"></p>
+<div id="categoryList"></div>
+<form id="categoryForm" hidden>
+<div id="editCategory">
+<label for="categoryName">分类名称</label><input type="text" id="categoryName" autocomplete="off">
+<label for="categoryColor">分类颜色</label>
+<div id="palette" class="flex"><input id="categoryColor" type="color" aria-label="自定义颜色"><button type="button" id="defaultColor">默认</button></div>
+</div>
+<div id="mergeCategory" hidden><label for="mergeTarget">合并到</label><select id="mergeTarget"></select></div>
+<p id="categoryError" role="alert"></p>
+<div class="actions"><button type="button" id="cancelCategory">取消</button><button class="primary" id="applyCategory">保存</button></div>
+</form>
+</dialog>
+<dialog id="safety" aria-labelledby="safetyTitle">
+<div class="flex between"><h2 id="safetyTitle">存储与备份</h2><button id="closeSafety">关闭</button></div>
+<p id="locationInfo"></p>
+<div class="flex"><button id="chooseFolder">选择数据目录</button><button id="disconnect">解除关联</button></div>
+<hr>
+<div class="flex between"><strong>历史备份</strong><button id="backToList" hidden>返回列表</button></div>
+<p>每天首次改写主文件前自动备份。每日备份和恢复前副本各保留最近 7 份。</p>
+<div id="historyList"></div>
+<section id="preview" hidden>
+<strong id="previewTitle"></strong><pre id="previewText"></pre>
+<p>恢复将替换当前全部笔记和项目。应用会先备份当前内容，恢复后可从历史列表找回。</p>
+<button id="restoreSnapshot">确认恢复此版本</button>
+</section>
+<p id="historyInfo" role="status"></p>
+</dialog>
+<dialog id="trash" aria-labelledby="trashTitle">
+<div class="flex between"><h2 id="trashTitle">回收站</h2><button onclick="this.closest('dialog').close()">关闭</button></div>
+<p id="trashInfo"></p><div id="trashList"></div>
+</dialog>
+<dialog id="logDialog" aria-labelledby="logTitle">
+<div class="flex between"><h2 id="logTitle">更新日志</h2><button onclick="this.closest('dialog').close()">关闭</button></div>
+<h3>2.1.0 · 2026-12-19</h3>
+<p>新增高、中、低三档优先级。默认高优先级在前，同级按创建时间从新到旧排列。点击笔记的优先级即可调整。</p>
+<p>删除的笔记会移入回收站，可撤销或还原。回收站随备份保存，不会自动清空。</p>
+<h3>2.0.0 · 2026-12-19</h3>
+<p>推出独立 Windows 桌面版，支持独立任务栏图标、本地存储和自选数据目录。</p>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const priorities = ['低优先级','中优先级','高优先级'];
+const states = {todo:'待办', doing:'进行中', done:'已完成'};
+const key = 'HyperNote.v1';
+const normalize = s => s.trim().toLowerCase();
+const items = [], projects = [];
+// 分类名允许任意文本，使用无原型字典，避免名称与对象属性冲突。
+const projectColors = Object.create(null);
+const pendingProjects = new Map();
+let current = '', timer, storageBlocked = false;
+function element(tag, cls, text) {
+  const node = document.createElement(tag);
+  node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function notify(message) {
+  $('notice').textContent = message;
+  $('notice').hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => $('notice').hidden = true, 3500);
+}
+function warn(message) {
+  $('warning').textContent = message + ' 请在关闭前导出备份。';
+  $('warning').hidden = false;
+}
+function model() {
+  return {version:3,items,projects,projectColors};
+}
+function emptyModel() {
+  return {version:3,items:[],projects:[],projectColors:Object.create(null)};
+}
+function snapshot(indent = 2) {
+  return JSON.stringify(model(),null,indent);
+}
+// 仅桌面版副本附带未同步编辑的原始值。
+const pendingEdits = new Map();
+function rememberOriginal(item) {
+  if (!pendingEdits.has(item.id)) pendingEdits.set(item.id,JSON.stringify(item));
+}
+let backupFailed = false, backupTime = null;
+function backup() {
+  if (storageBlocked) return;
+  try {
+    const savedAt = Date.now();
+    localStorage.setItem(key, JSON.stringify({...model(),pendingEdits:[...pendingEdits],pendingProjects:[...pendingProjects],savedAt}));
+    backupTime = savedAt;
+    backupFailed = false;
+    $('warning').hidden = true;
+  } catch {
+    backupFailed = true;
+    warn('桌面版备用存储写入失败，请检查文件保存状态。');
+  }
+}
+// 应用版本与文件版本独立。兼容缺少版本号或标记为 0 的早期结构。
+function migrate(data) {
+  if (data?.version === 3 || data?.version === 2) return data;
+  if (data?.version === 1) return {...data,version:3,projectColors:{}};
+  if (!data || ![undefined,0].includes(data.version) || !Array.isArray(data.items)) {
+    throw Error('不支持的备份版本');
+  }
+  return {version:3,projectColors:{},projects:data.projects === undefined ? [] : data.projects,
+    items:data.items.map(item => ({project:null,due:null,status:'todo',...item}))};
+}
+function parseSnapshot(text) {
+  const source = migrate(JSON.parse(text));
+  const result = emptyModel();
+  merge(source,result);
+  if (result.items.length !== source.items.length) throw Error('存在重复的笔记 ID');
+  return result;
+}
+// 先验证整个文件，再一次性合并。分类以本机已有的拼写为准。
+function merge(data, target = model()) {
+  data = migrate(data);
+  const invalid = () => { throw Error('备份格式有误'); };
+  if (!Array.isArray(data.items) || !Array.isArray(data.projects) || !data.projectColors ||
+      typeof data.projectColors !== 'object' || Array.isArray(data.projectColors)) invalid();
+  const names = new Map(target.projects.map(p => [normalize(p),p]));
+  function canonical(p) {
+    if (typeof p !== 'string') invalid();
+    const name = normalize(p);
+    if (!name) return null;
+    if (!names.has(name)) names.set(name,p.trim());
+    return names.get(name);
+  }
+  data.projects.forEach(canonical);
+  const ids = new Set(target.items.map(i => i.id));
+  const date = document.createElement('input');
+  date.type = 'date';
+  const added = [];
+  for (const entry of data.items) {
+    const {id,content,project,due,status,createdAt,priority=0,deletedAt=null} = entry ?? {};
+    if (![0,1,2].includes(priority) ||
+        (deletedAt !== null && !Number.isFinite(new Date(deletedAt).getTime())) ||
+        (deletedAt !== null && !Number.isFinite(deletedAt))) invalid();
+    if (typeof id !== 'string' || !id.trim() || typeof content !== 'string' ||
+        typeof status !== 'string' || !Object.hasOwn(states,status) ||
+        !Number.isFinite(createdAt)) invalid();
+    if (due !== null) {
+      date.value = due;
+      if (!due || date.value !== due) invalid();
+    }
+    const name = project === null ? null : canonical(project);
+    if (ids.has(id)) continue;
+    ids.add(id);
+    added.push({id,content,project:name,due,status,createdAt,priority,deletedAt});
+  }
+  const colors = Object.entries(data.projectColors);
+  for (const [name,color] of colors) {
+    if (!names.has(normalize(name)) || typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) invalid();
+  }
+  for (const [name,color] of colors) {
+    target.projectColors[names.get(normalize(name))] ??= color.toLowerCase();
+  }
+  const count = names.size - target.projects.length;
+  target.projects.length = 0;
+  for (const p of names.values()) target.projects.push(p);
+  for (const entry of added) target.items.push(entry);
+  return '已合并 ' + added.length + ' 条笔记、' + count + ' 个项目';
+}
+try {
+  const raw = localStorage.getItem(key);
+  if (raw !== null) {
+    const data = JSON.parse(raw);
+    merge(data);
+    if (Array.isArray(data.pendingProjects)) {
+      for (const entry of data.pendingProjects) {
+        if (Array.isArray(entry) && typeof entry[0] === 'string') pendingProjects.set(entry[0],entry[1]);
+      }
+    }
+    if (Number.isFinite(data.savedAt)) backupTime = data.savedAt;
+    if (Array.isArray(data.pendingEdits)) {
+      for (const pair of data.pendingEdits) {
+        if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') {
+          // 旧版离线编辑的原始快照也需要补齐字段，避免重连时误判冲突。
+          let original = pair[1];
+          if (data.version !== 3) {
+            try { original = JSON.stringify({...JSON.parse(original),priority:0,deletedAt:null}); } catch {}
+          }
+          pendingEdits.set(pair[0],original);
+        }
+      }
+    }
+  }
+} catch {
+  storageBlocked = true;
+  warn('桌面版副本无法读取或版本不兼容，已暂停更新该副本。');
+}
+const fileName = 'HyperNote.data.json';
+const access = {mode:'readwrite'};
+const pathKey = location.pathname;
+let directory, primary, previousText, writing = false, dirty = false;
+const connect = $('connect');
+
+function timeSuffix(timestamp) {
+  if (!timestamp) return '';
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2,'0');
+  return ' · '+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+
+    ' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':');
+}
+function fileStatus(message, color = '#eea538') {
+  $('storage').style.setProperty('--dot',color);
+  $('fileState').textContent = message;
+}
+let fallbackReason = '';
+function fallback(reason = '') {
+  primary = null;
+  fallbackReason = reason;
+  const where = storageBlocked || backupFailed ? '仅在当前页面' : '仅保存在桌面版'+timeSuffix(backupTime);
+  fileStatus(reason ? reason+' · '+where : where+' · 选择数据目录后将自动保存到 '+fileName,reason ? '#d65454' : undefined);
+  connect.hidden = !window.showDirectoryPicker;
+  connect.textContent = directory ? '重新授权' : '开启自动保存';
+  connect.disabled = false;
+}
+
+// IndexedDB 只保存目录句柄。授权由桌面版控制，清除站点数据后可重新选择目录。
+async function directoryHandle(handle) {
+  const db = await new Promise((resolve,reject) => {
+    const request = indexedDB.open('HyperNote.files',1);
+    request.onupgradeneeded = () => request.result.createObjectStore('directories');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('directories',handle === undefined ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('directories');
+      const req = handle === null ? store.delete(pathKey) : handle ? store.put(handle,pathKey) : store.get(pathKey);
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+// 只在当前页面保留撤销记录，不把历史正文写入桌面版存储。
+const undoStack = [];
+let baseline = snapshot(0);
+function resetUndo() {
+  undoStack.length = 0;
+  baseline = snapshot(0);
+  $('undo').disabled = true;
+}
+function replaceData(data) {
+  items.length = projects.length = 0;
+  for (const name of Object.keys(projectColors)) delete projectColors[name];
+  Object.assign(projectColors,data.projectColors);
+  for (const item of data.items) items.push(item);
+  for (const name of data.projects) projects.push(name);
+}
+function refreshData(filterValue) {
+  opened?.cancel();
+  if (project && !projects.includes(project)) project = null;
+  drawFields();
+  updateFilter();
+  if (filterValue !== undefined) $('filter').value = filterValue;
+  if (!$('filter').value) $('filter').value = '';
+  render();
+}
+function undoChange() {
+  if (!undoStack.length || busy || document.querySelector('dialog[open]')) return;
+  const {text,follow} = undoStack.pop();
+  const old = JSON.parse(text);
+  const before = new Map(items.map(item=>[item.id,item]));
+  for (const item of old.items) {
+    const original = before.get(item.id);
+    if (original && JSON.stringify(original) !== JSON.stringify(item)) rememberOriginal(original);
+  }
+  replaceData(old);
+  const restoreFilter = follow?.filter && $('filter').value === follow.nextFilter;
+  if (follow?.capture && project === follow.to) project = follow.from;
+  persist(false);
+  refreshData(restoreFilter ? 'p'+follow.from : undefined);
+  notify('已撤销上一步');
+}
+$('undo').onclick = undoChange;
+function persist(record = true,follow) {
+  const next = snapshot(0);
+  // 离线删除、改名或清除颜色后，重连时不能简单地并回旧分类。
+  const previous = JSON.parse(baseline);
+  const currentNames = new Set(projects);
+  for (const name of previous.projects) {
+    const oldColor = Object.hasOwn(previous.projectColors,name) ? previous.projectColors[name] : null;
+    if (!pendingProjects.has(name) && (!currentNames.has(name) || oldColor !== (projectColors[name] ?? null))) {
+      pendingProjects.set(name,oldColor);
+    }
+  }
+  if (record && baseline !== next) {
+    undoStack.push({text:baseline,follow});
+    if (undoStack.length > 20) undoStack.shift();
+  }
+  baseline = next;
+  $('undo').disabled = !undoStack.length;
+  backup();
+  if (primary) {
+    dirty = true;
+    flush();
+  } else if (!connect.disabled) fallback(fallbackReason);
+}
+async function readText(handle) {
+  return (await handle.getFile()).text();
+}
+// 串行合并连续操作。写入前核对文件，其他窗口或外部编辑器的改动不能被直接覆盖。
+async function flush() {
+  if (writing) return;
+  writing = true;
+  fileStatus('正在保存至 '+fileName+'…');
+  try {
+    while (dirty) {
+      dirty = false;
+      const text = snapshot();
+      const write = async () => {
+        if (await readText(primary) !== previousText) {
+          throw new Error('changed');
+        }
+        await protectCurrent();
+        await writePrimary(text);
+        previousText = text;
+      };
+      if (navigator.locks) await navigator.locks.request(fileName,write);
+      else await write();
+    }
+    saved(Date.now());
+  } catch (error) {
+    directory = null;
+    fallback(error.message === 'changed' ? '文件已被修改，请重新关联' :
+      error.message === 'backup' ? '历史备份失败，已暂停文件写入，请检查空间和权限后重新关联' : '文件写入失败，请重新关联');
+  } finally {
+    writing = false;
+  }
+}
+function saved(timestamp) {
+  pendingEdits.clear();
+  pendingProjects.clear();
+  backup();
+  fileStatus('已保存至 '+fileName+timeSuffix(timestamp),'#27ad88');
+  connect.hidden = true;
+}
+window.addEventListener('beforeunload', e => {
+  if (writing || ((storageBlocked || backupFailed) && !primary && (items.length || projects.length))) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+
+// 以主文件为准。仅在桌面版有未同步编辑且同一 ID 内容冲突时才另存副本。
+function reconcile(text) {
+  const disk = text ? parseSnapshot(text) : emptyModel();
+  const original = JSON.stringify(disk);
+  const byId = new Map(disk.items.map(item => [item.id,item]));
+  let conflicts = 0;
+  const local = items.map(item => {
+    const other = byId.get(item.id);
+    if (!other || !pendingEdits.has(item.id)) return item;
+    const onDisk = JSON.stringify(other);
+    if (onDisk === JSON.stringify(item)) return item;
+    if (onDisk === pendingEdits.get(item.id)) {
+      Object.assign(other,item);
+      return item;
+    }
+    if (JSON.stringify(item) === pendingEdits.get(item.id)) return item;
+    conflicts++;
+    return {...item,id:crypto.randomUUID()};
+  });
+  for (const [name,originalColor] of pendingProjects) {
+    if (!disk.projects.includes(name) || (disk.projectColors[name] ?? null) !== originalColor) continue;
+    if (!projects.includes(name)) {
+      if (disk.items.some(item=>item.project === name)) continue;
+      disk.projects.splice(disk.projects.indexOf(name),1);
+    }
+    delete disk.projectColors[name];
+  }
+  merge({...model(),items:local},disk);
+  replaceData(disk);
+  resetUndo();
+  if (conflicts) notify(conflicts+' 条笔记存在冲突，已同时保留文件和桌面版版本');
+  refreshData();
+  // 用紧凑格式比较内容，避免仅因缩进不同就重写旧文件。
+  return !text || original !== snapshot(0);
+}
+async function attach(folder, startup) {
+  let handle, modified, text = '';
+  try {
+    handle = await folder.getFileHandle(fileName);
+    const file = await handle.getFile();
+    modified = file.lastModified;
+    text = await file.text();
+    // 首次建文件后若写入被中断，允许用户手动重新初始化零字节文件。
+    if (!text && (startup || !confirm(fileName+' 是空文件。要用当前桌面版中的笔记初始化它吗？'))) {
+      throw Error('invalid');
+    }
+  } catch (error) {
+    if (error.name !== 'NotFoundError' || handle) throw error;
+    handle = await folder.getFileHandle(fileName,{create:true});
+  }
+  if (text) {
+    let version;
+    try { version = JSON.parse(text)?.version; } catch { throw Error('invalid'); }
+    if ([undefined,0,1,2].includes(version) && !confirm(
+      '「'+folder.name+'」中的 '+fileName+' 是旧格式。下次写入后，HTML 版和旧桌面版将无法读取它。\n\n如需保留旧格式，请取消并选择独立目录。是否继续？'
+    )) throw new DOMException('取消升级','AbortError');
+  }
+  let needsWrite;
+  try { needsWrite = reconcile(text); }
+  catch { throw Error('invalid'); }
+  directory = folder;
+  primary = handle;
+  previousText = text;
+  dirty = needsWrite;
+  if (dirty) {
+    backup();
+    await flush();
+  } else saved(modified);
+  if (primary && !startup) await directoryHandle(folder).catch(() => notify('下次打开时需重新选择目录'));
+}
+async function linkFile(startup) {
+  busy = true;
+  connect.disabled = true;
+  fileStatus('正在连接 '+fileName+'…');
+  try {
+    if (!window.showDirectoryPicker) return fallback('此桌面版不支持文件自动保存');
+    if (startup) {
+      directory = await directoryHandle().catch(() => null);
+      if (!directory) return fallback();
+      if (await directory.queryPermission(access) !== 'granted') return fallback('需要重新授权');
+    } else if (directory) {
+      if (await directory.requestPermission(access) !== 'granted') throw Error('permission');
+    } else {
+      directory = await window.showDirectoryPicker(access);
+    }
+    await attach(directory,startup);
+  } catch (error) {
+    directory = null;
+    if (error.name === 'AbortError') return fallback();
+    if (error.message === 'invalid') return fallback('数据文件为空、损坏或版本不兼容，未覆盖');
+    fallback('无法访问数据文件，请检查目录和权限');
+  } finally {
+    busy = false;
+    $('manage').disabled = false;
+  }
+}
+connect.onclick = () => linkFile(false);
+
+// 主文件与历史文件共用写入流程。历史文件写完后回读核对，再允许替换主文件。
+let busy = false;
+const safety = $('safety');
+let selectedBackup = null;
+async function writeText(handle,text) {
+  const stream = await handle.createWritable();
+  try {
+    await stream.write(text);
+    await stream.close();
+  } catch (error) {
+    try { await stream.abort(); } catch {}
+    throw error;
+  }
+}
+async function writePrimary(text) {
+  if (await readText(primary) !== previousText) throw Error('changed');
+  await writeText(primary,text);
+}
+function localDay(now = new Date()) {
+  return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+async function historyEntries(folder) {
+  const entries = [];
+  for await (const handle of folder.values()) {
+    if (handle.kind !== 'file') continue;
+    const match = /^HyperNote\.(\d{4}-\d{2}-\d{2})(\.restore-\d{13}(?:-\d+)?)?\.json$/.exec(handle.name);
+    if (match) entries.push({handle,day:match[1],kind:match[2] ? 'restore' : 'daily'});
+  }
+  return entries.sort((a,b)=>b.handle.name.localeCompare(a.handle.name));
+}
+async function trimHistory(folder,kind) {
+  let count = 0;
+  for (const entry of await historyEntries(folder)) {
+    if (entry.kind !== kind) continue;
+    const text = await readText(entry.handle);
+    try {
+      if (JSON.parse(text)?.hyperNoteBackup !== kind) continue;
+      parseSnapshot(text);
+    } catch { continue; }
+    if (++count > 7) await folder.removeEntry(entry.handle.name);
+  }
+}
+async function saveHistory(kind,text) {
+  const folder = await directory.getDirectoryHandle('backups',{create:true});
+  const day = localDay();
+  const stem = 'HyperNote.'+day+(kind === 'restore' ? '.restore-'+Date.now() : '');
+  let name = stem+'.json';
+  for (let n=1;;n++) {
+    let existing;
+    try { existing = await folder.getFileHandle(name); }
+    catch (error) {
+      if (error.name === 'NotFoundError') break;
+      throw error;
+    }
+    if (kind === 'daily') {
+      const raw = await readText(existing);
+      if (JSON.parse(raw)?.hyperNoteBackup !== kind) throw Error('occupied');
+      parseSnapshot(raw);
+      return;
+    }
+    name = stem+'-'+n+'.json';
+  }
+  const data = parseSnapshot(text);
+  const output = JSON.stringify({...data,hyperNoteBackup:kind},null,2);
+  const handle = await folder.getFileHandle(name,{create:true});
+  if ((await handle.getFile()).size) throw Error('occupied');
+  await writeText(handle,output);
+  if (await readText(handle) !== output) throw Error('verify');
+  // 清理失败不会使已经核对过的备份失效。
+  try { await trimHistory(folder,kind); }
+  catch { notify('备份已保存，旧备份清理失败'); }
+}
+async function protectCurrent() {
+  if (!previousText) return;
+  try { await saveHistory('daily',previousText); }
+  catch { throw Error('backup'); }
+}
+
+function historyMessage(text) { $('historyInfo').textContent = text; }
+function showHistoryList() {
+  selectedBackup = null;
+  $('preview').hidden = $('backToList').hidden = true;
+  $('historyList').hidden = false;
+  $('previewText').textContent = '';
+  historyMessage('');
+}
+async function loadHistory() {
+  const list = $('historyList');
+  showHistoryList();
+  list.replaceChildren();
+  $('locationInfo').textContent = primary ?
+    '当前目录 '+directory.name+' / '+fileName+'。更换目录会把当前数据合并到新目录。' :
+    '当前未连接主文件。选择数据目录后，将合并该目录和桌面版中的笔记。';
+  $('disconnect').hidden = !directory && !primary;
+  $('chooseFolder').hidden = !window.showDirectoryPicker;
+  if (!primary) return historyMessage('连接数据目录后可查看历史备份。');
+  historyMessage('正在读取备份…');
+  try {
+    const folder = await directory.getDirectoryHandle('backups');
+    const entries = await historyEntries(folder);
+    for (const entry of entries) {
+      const row = element('div','flex between');
+      const label = entry.kind === 'restore' ? '恢复前'+timeSuffix(Number(entry.handle.name.split('restore-')[1].slice(0,13))) : '每日 · '+entry.day;
+      const view = element('button','','查看');
+      view.onclick = async () => {
+        try {
+          const data = parseSnapshot(await readText(entry.handle));
+          selectedBackup = {data,label};
+          $('previewTitle').textContent = label+' · '+data.items.length+' 条笔记 · '+data.projects.length+' 个项目';
+          $('previewText').textContent = data.items.map(i=>[i.deletedAt !== null ? '回收站' : '',priorities[i.priority],states[i.status],i.project,i.due,i.content].filter(Boolean).join('  ')).join('\n\n') || '此版本没有笔记';
+          $('preview').hidden = $('backToList').hidden = false;
+          list.hidden = true;
+          historyMessage('');
+        } catch { historyMessage('备份无法读取或格式无效，未修改当前数据。'); }
+      };
+      row.append(label,view);
+      list.append(row);
+    }
+    historyMessage(entries.length ? '' : '暂无历史备份');
+  } catch (error) {
+    historyMessage(error.name === 'NotFoundError' ? '暂无历史备份' : '读取历史备份失败，请检查目录权限。');
+  }
+}
+function setBusy(value) {
+  busy = value;
+  for (const button of safety.querySelectorAll('button')) button.disabled = value;
+}
+safety.oncancel = e => { if (busy) e.preventDefault(); };
+$('closeSafety').onclick = () => safety.close();
+$('backToList').onclick = showHistoryList;
+$('manage').onclick = async () => {
+  if (writing || busy) return notify('正在保存，请稍后打开存储管理');
+  safety.showModal();
+  setBusy(true);
+  try { await loadHistory(); } finally { setBusy(false); }
+};
+$('chooseFolder').onclick = async () => {
+  if (busy || writing) return;
+  setBusy(true);
+  try {
+    const folder = await window.showDirectoryPicker(access);
+    if (!confirm('将当前笔记和项目与「'+folder.name+'」中的 '+fileName+' 合并，并改用该目录自动保存？')) return;
+    await attach(folder,false);
+    safety.close();
+  } catch (error) {
+    if (error.name !== 'AbortError') historyMessage('无法连接新目录，请检查权限、数据格式或文件版本。');
+  } finally { setBusy(false); }
+};
+$('disconnect').onclick = async () => {
+  if (busy || writing) return;
+  if (storageBlocked || backupFailed) return historyMessage('桌面版副本不可用，请先导出备份并检查桌面版存储。');
+  if (!confirm('停止自动写入并忘记目录？现有文件和桌面版副本都会保留。')) return;
+  setBusy(true);
+  try {
+    await directoryHandle(null);
+    directory = null;
+    fallback();
+    safety.close();
+  } catch { historyMessage('无法清除目录关联，请检查桌面版存储权限。'); }
+  finally { setBusy(false); }
+};
+$('restoreSnapshot').onclick = async () => {
+  if (busy || writing || !primary || !selectedBackup) return;
+  const {data,label} = selectedBackup;
+  if (!confirm('确定恢复「'+label+'」并替换当前 '+items.length+' 条笔记？')) return;
+  setBusy(true);
+  writing = true;
+  historyMessage('正在备份当前数据并恢复…');
+  try {
+    const text = JSON.stringify(data,null,2);
+    const restoreFile = async () => {
+      if (await readText(primary) !== previousText) throw Error('changed');
+      await protectCurrent();
+      await saveHistory('restore',snapshot());
+      await writePrimary(text);
+    };
+    if (navigator.locks) await navigator.locks.request(fileName,restoreFile);
+    else await restoreFile();
+    previousText = text;
+    replaceData(data);
+    resetUndo();
+    clearFilters();
+    refreshData();
+    saved(Date.now());
+    safety.close();
+    notify('已恢复 '+items.length+' 条笔记，恢复前副本已保存');
+  } catch (error) {
+    historyMessage(error.message === 'changed' ? '主文件已被其他窗口修改，请重新关联后再恢复。' :
+      '备份或恢复失败，当前页面数据已保留。请检查权限及磁盘空间。');
+  } finally {
+    writing = false;
+    setBusy(false);
+  }
+};
+
+const defaultColor = '#9075eb';
+const categoryDialog = $('categoryDialog');
+let editingName, categoryAction, chosenColor;
+function swatch(name) {
+  const dot = element('i','swatch');
+  dot.style.backgroundColor = projectColors[name] || defaultColor;
+  dot.setAttribute('aria-hidden','true');
+  return dot;
+}
+function chooseColor(color) {
+  chosenColor = color;
+  $('categoryColor').value = color || defaultColor;
+  for (const button of $('palette').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',String((button.dataset.color || null) === color));
+  }
+}
+for (const [label,color] of [['紫色','#754adb'],['蓝色','#2676de'],['绿色','#129678'],['橙色','#e38424'],['红色','#dc405f'],['粉色','#bf53ae']]) {
+  const button = element('button','');
+  button.type = 'button';
+  button.dataset.color = color;
+  button.title = label;
+  button.setAttribute('aria-label',label);
+  button.style.backgroundColor = color;
+  button.onclick = () => chooseColor(color);
+  $('categoryColor').before(button);
+}
+$('categoryColor').oninput = e => chooseColor(e.target.value);
+$('defaultColor').onclick = () => chooseColor(null);
+function listCategories(message = '') {
+  const list = $('categoryList');
+  list.replaceChildren();
+  list.hidden = false;
+  $('categoryForm').hidden = true;
+  $('categoryTitle').textContent = '分类管理';
+  $('categoryInfo').textContent = message || (projects.length ?
+    '共 '+projects.length+' 个分类，数量包含所有状态及回收站中的笔记。' : '在记录框的「选择项目」中输入名称，按回车即可创建分类。');
+  const counts = new Map();
+  for (const item of items) counts.set(item.project,(counts.get(item.project)||0)+1);
+  for (const name of projects) {
+    const count = counts.get(name) || 0;
+    const row = element('div','categoryRow');
+    const title = element('strong','',name);
+    title.prepend(swatch(name));
+    const buttons = element('div','flex');
+    function action(type,label,disabled) {
+      const button = element('button',type === 'delete' ? 'danger' : '',label);
+      button.dataset.action = type;
+      button.disabled = disabled;
+      button.onclick = () => editCategory(name,type,count);
+      buttons.append(button);
+    }
+    action('edit','名称与颜色',false);
+    action('merge','合并',projects.length<2);
+    if (!count) action('delete','删除',false);
+    row.append(title,element('small','',count+' 条'),buttons);
+    list.append(row);
+  }
+}
+function editCategory(name,action,count) {
+  editingName = name;
+  categoryAction = action;
+  $('categoryList').hidden = true;
+  $('categoryForm').hidden = false;
+  $('editCategory').hidden = action !== 'edit';
+  $('mergeCategory').hidden = action !== 'merge';
+  $('categoryError').textContent = '';
+  $('categoryTitle').textContent = {edit:'编辑分类',merge:'合并分类',delete:'删除空分类'}[action];
+  $('categoryInfo').textContent = {
+    edit:'修改「'+name+'」将同步更新关联的 '+count+' 条笔记。',
+    merge:'「'+name+'」的 '+count+' 条笔记将移至目标分类。保留目标名称和颜色，移除原分类。',
+    delete:'「'+name+'」没有关联笔记，确定删除这个分类吗？'
+  }[action];
+  $('applyCategory').textContent = {edit:'保存',merge:'确认合并',delete:'确认删除'}[action];
+  if (action === 'edit') {
+    $('categoryName').value = name;
+    chooseColor(projectColors[name] || null);
+    $('categoryName').select();
+  } else if (action === 'merge') {
+    const target = $('mergeTarget');
+    target.replaceChildren(new Option('请选择目标分类',''));
+    for (const p of projects) if (p !== name) target.add(new Option(p,p));
+    target.focus();
+  } else $('cancelCategory').focus();
+}
+$('categories').onclick = () => {
+  if (busy) return notify('正在连接数据目录，请稍后再试');
+  listCategories();
+  categoryDialog.showModal();
+};
+$('closeCategories').onclick = () => categoryDialog.close();
+$('cancelCategory').onclick = () => listCategories();
+$('categoryForm').onsubmit = e => {
+  e.preventDefault();
+  const from = editingName, action = categoryAction;
+  const error = text => { $('categoryError').textContent = text; };
+  const index = projects.indexOf(from);
+  if (index < 0 || busy) return error('分类列表已变化，请重新打开。');
+  const linked = items.filter(item=>item.project === from);
+  let to = null;
+  if (action === 'edit') {
+    to = $('categoryName').value.trim();
+    if (!to) return error('请输入分类名称。');
+    if (projects.some(p=>p !== from && normalize(p) === normalize(to))) return error('该名称已存在，请使用合并功能。');
+    projects[index] = to;
+  } else {
+    if (action === 'merge') {
+      to = $('mergeTarget').value;
+      if (!projects.includes(to) || to === from) return error('请选择其他分类。');
+    } else if (linked.length) return error('仅可删除没有笔记的分类。');
+    projects.splice(index,1);
+  }
+  delete projectColors[from];
+  if (action === 'edit' && chosenColor) projectColors[to] = chosenColor;
+  const follow = {from,to,capture:project === from,filter:$('filter').value === 'p'+from,nextFilter:to ? 'p'+to : ''};
+  if (from !== to) {
+    for (const item of linked) {
+      rememberOriginal(item);
+      item.project = to;
+    }
+    if (project === from) project = to;
+  }
+  persist(true,follow);
+  refreshData(follow.filter ? follow.nextFilter : undefined);
+  listCategories(({edit:'分类已更新',merge:'已合并到「'+to+'」',delete:'空分类已删除'})[action]+'，关闭后可撤销。');
+};
+function updateFilter() {
+  const old = $('filter').value;
+  $('filter').replaceChildren(new Option('全部项目',''),new Option('未分类','-'));
+  for (const p of projects) $('filter').add(new Option(p,'p'+p));
+  $('filter').value = old;
+}
+
+// 项目和日期共用浮层定位，同时只展开一个。点击外部取消项目草稿。
+let opened = null;
+document.addEventListener('pointerdown', e => {
+  if (opened && !opened.box.contains(e.target)) opened.cancel();
+},true);
+function reposition() { opened?.place(); }
+window.visualViewport?.addEventListener('resize',reposition);
+window.visualViewport?.addEventListener('scroll',reposition);
+window.addEventListener('resize',reposition);
+window.addEventListener('scroll',reposition);
+function placeMenu(box,menu) {
+  const r = box.getBoundingClientRect(), view = window.visualViewport;
+  const top = view?.offsetTop || 0, bottom = top + (view?.height || innerHeight);
+  const width = Math.min(270,(view?.width || innerWidth)-16);
+  const below = bottom-r.bottom-12, above = r.top-top-12;
+  const limit = menu.classList.contains('dateMenu') ? 350 : 230;
+  const up = below < limit && above > below;
+  menu.style.width = width+'px';
+  menu.style.left = Math.max(8,Math.min(r.left,innerWidth-width-8))+'px';
+  menu.style.maxHeight = Math.max(40,Math.min(limit,up ? above : below))+'px';
+  menu.style.top = (up ? r.top-menu.offsetHeight-5 : r.bottom+5)+'px';
+}
+function projectField(value, change) {
+  const box = element('div','control combo');
+  box.innerHTML = '<svg><use href="#folder"/></svg><input aria-label="项目" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="选择项目"><svg class="arrow"><use href="#arrow"/></svg>';
+  const input = box.querySelector('input');
+  input.value = value || '';
+  const menu = element('div','menu');
+  menu.setAttribute('role','listbox');
+  menu.id = 'projectMenu';
+  let choices = [], index = -1;
+  const place = () => placeMenu(box,menu);
+  function close() {
+    if (opened?.box === box) opened = null;
+    menu.remove();
+    input.setAttribute('aria-expanded','false');
+    input.removeAttribute('aria-controls');
+    input.removeAttribute('aria-activedescendant');
+    index = -1;
+  }
+  function paint() {
+    const icon = box.querySelector('svg');
+    icon.style.color = value ? projectColors[value] || defaultColor : '';
+    icon.style.fill = value && projectColors[value] ? projectColors[value] : 'none';
+    icon.style.stroke = value && projectColors[value] ? '#4d476a88' : '';
+  }
+  paint();
+  function cancel() { input.value = value || ''; paint(); close(); }
+  function confirm(raw) {
+    const name = raw.trim();
+    let selected = projects.find(p => normalize(p) === normalize(name)) || null;
+    if (!selected && name) {
+      selected = name;
+      projects.push(name);
+      updateFilter();
+      persist();
+    }
+    const changed = selected !== value;
+    value = selected;
+    cancel();
+    if (changed) change(value);
+  }
+  function show(all) {
+    if (opened?.box !== box) opened?.cancel();
+    opened = {box,cancel,place};
+    input.setAttribute('aria-expanded','true');
+    input.setAttribute('aria-controls',menu.id);
+    input.removeAttribute('aria-activedescendant');
+    index = -1;
+    const q = all ? '' : normalize(input.value);
+    choices = projects.filter(p => normalize(p).includes(q));
+    const create = q && !choices.some(p => normalize(p) === q);
+    if (create) choices.push(input.value.trim());
+    if (!q && value) choices.push('');
+    menu.replaceChildren();
+    choices.forEach((p,i) => {
+      const title = create && i === choices.length-1 ? '回车新建「'+p+'」' : p || '清空项目';
+      const row = element('div','option',title);
+      if (p && !(create && i === choices.length-1)) row.prepend(swatch(p));
+      row.setAttribute('role','option');
+      row.id = 'choice'+i;
+      row.onclick = () => confirm(p);
+      menu.append(row);
+    });
+    if (!choices.length) menu.append(element('div','option','输入项目名称，回车新建'));
+    box.append(menu);
+    menu.scrollTop = 0;
+    place();
+  }
+  menu.onmousedown = e => e.preventDefault();
+  box.onclick = e => {
+    if (menu.contains(e.target)) return;
+    input.focus();
+    show(true);
+  };
+  input.onfocus = () => show(true);
+  input.oninput = () => show(false);
+  input.onblur = () => { if (opened?.box === box) confirm(input.value); };
+  input.onkeydown = e => {
+    if (e.isComposing || !['ArrowUp','ArrowDown','Enter','Escape'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') return cancel();
+    if (e.key === 'Enter') return confirm(choices[index] ?? input.value);
+    if (!menu.isConnected) show(true);
+    if (!choices.length) return;
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    index = index < 0 ? (step === 1 ? 0 : choices.length-1) : (index+step+choices.length)%choices.length;
+    Array.from(menu.children).forEach((row,i) => row.classList.toggle('active',i===index));
+    input.setAttribute('aria-activedescendant',menu.children[index].id);
+    menu.children[index].scrollIntoView({block:'nearest'});
+  };
+  return box;
+}
+// 按本地日历计算，避免 UTC 转换和夏令时造成日期偏移。
+function dateChoices(now = new Date()) {
+  const sunday = (7-now.getDay())%7;
+  const monthEnd = new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate();
+  return [['今天',0],['明天',1],['本周',sunday],['下周一',sunday+1],['一周内',7],['本月底',monthEnd]].map(([label,days]) => {
+    const date = new Date(now.getFullYear(),now.getMonth(),now.getDate()+days,12);
+    return {label,iso:localDay(date),weekday:'周'+'日一二三四五六'[date.getDay()]};
+  });
+}
+// 比较日历日序号，跨夏令时的 23/25 小时也算一天。
+function dayNumber(iso) { return Date.parse(iso+'T00:00:00Z')/86400000; }
+function calendar(now = new Date()) {
+  const today = dayNumber(localDay(now));
+  const monday = today-(now.getDay()+6)%7;
+  return {today,monday,sunday:monday+6};
+}
+let days = calendar();
+function isLate(item) {
+  return item.status !== 'done' && !!item.due && dayNumber(item.due)<days.today;
+}
+function matchesDate(item,mode) {
+  if (!mode) return true;
+  if (!item.due) return mode === 'none';
+  const day = dayNumber(item.due);
+  switch (mode) {
+    case 'late': return isLate(item);
+    case 'today': return day === days.today;
+    case 'week': return day >= days.monday && day <= days.sunday;
+    case 'next7': return day > days.today && day <= days.today+7;
+    default: return false;
+  }
+}
+function dueLabel(iso,status) {
+  if (!iso || !status) return ['',iso || '预计完成'];
+  if (status === 'done') return ['done',iso];
+  const day = dayNumber(iso), diff = day-days.today;
+  if (diff < 0) return ['late','已逾期 '+(-diff)+' 天'];
+  if (diff === 0) return ['today','今天'];
+  if (diff === 1) return ['tomorrow','明天'];
+  if (day <= days.sunday) return ['week','周'+'一二三四五六日'[day-days.monday]+' · '+iso.slice(5)];
+  return ['',iso];
+}
+function dateField(value,change,status) {
+  const box = element('div','control date');
+  box.innerHTML = '<button class="dateTrigger" aria-expanded="false"><svg><use href="#calendar"/></svg><span></span></button><button class="clearDate" aria-label="清空日期">×</button>';
+  const trigger = box.querySelector('.dateTrigger'), clear = box.querySelector('.clearDate');
+  const menu = element('div','menu dateMenu');
+  const custom = element('label','customDate');
+  custom.innerHTML = '其他日期<svg><use href="#calendar"/></svg><input type="date" aria-label="自选预计完成日期">';
+  const input = custom.querySelector('input');
+  function display() {
+    const [when,label] = dueLabel(input.value,status);
+    box.dataset.when = when;
+    trigger.querySelector('span').textContent = label;
+    trigger.title = input.value || '设置预计完成日期';
+    trigger.setAttribute('aria-label','预计完成日期 '+(input.value || '未设置')+(when && when!=='done'?'，'+label:''));
+    clear.hidden = !input.value;
+  }
+  function cancel() {
+    if (opened?.box === box) opened = null;
+    menu.remove();
+    trigger.setAttribute('aria-expanded','false');
+  }
+  function selectDate(date) {
+    input.value = date;
+    cancel();
+    display();
+    trigger.focus({preventScroll:true});
+    change(input.value || null);
+  }
+  trigger.onclick = () => {
+    if (menu.isConnected) return cancel();
+    opened?.cancel();
+    menu.replaceChildren();
+    if (input.value) menu.append(element('div','currentDue','当前日期 · '+input.value));
+    for (const {label,iso,weekday} of dateChoices()) {
+      const option = element('button','',label);
+      const time = element('time','',weekday+' · '+iso);
+      time.dateTime = iso;
+      option.append(time);
+      option.onclick = () => selectDate(iso);
+      menu.append(option);
+    }
+    menu.append(custom);
+    box.append(menu);
+    menu.scrollTop = 0;
+    trigger.setAttribute('aria-expanded','true');
+    opened = {box,cancel,place:() => placeMenu(box,menu)};
+    reposition();
+    menu.querySelector('button').focus({preventScroll:true});
+  };
+  box.onkeydown = e => {
+    if (e.key === 'Escape' && menu.isConnected) {
+      e.stopPropagation();
+      cancel();
+      trigger.focus();
+    }
+  };
+  box.onfocusout = e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) cancel(); };
+  input.value = value || '';
+  display();
+  input.onchange = () => selectDate(input.value);
+  clear.onclick = () => selectDate('');
+  return box;
+}
+function priorityField(level,change) {
+  const box = element('label','control priority');
+  box.dataset.level = level;
+  box.innerHTML = '<select aria-label="优先级"></select><svg class="arrow"><use href="#arrow"/></svg>';
+  const select = box.firstChild;
+  priorities.forEach((name,index)=>select.add(new Option(name,index)));
+  select.value = level;
+  select.onchange = () => {
+    box.dataset.level = select.value;
+    change(Number(select.value));
+  };
+  return box;
+}
+function showTrash() {
+  const removed = items.filter(i=>i.deletedAt !== null).sort((a,b)=>b.deletedAt-a.deletedAt);
+  $('trashInfo').textContent = removed.length ? '共 '+removed.length+' 条，保留至手动还原。' : '回收站为空';
+  $('trashList').replaceChildren();
+  for (const item of removed) {
+    const row = element('article');
+    const body = element('div','',item.content);
+    body.append(element('small','',[priorities[item.priority],item.project,
+      new Date(item.deletedAt).toLocaleString()+' 删除'].filter(Boolean).join(' · ')));
+    const restore = element('button','','还原');
+    restore.onclick = () => {
+      rememberOriginal(item);
+      item.deletedAt = null;
+      persist();
+      render();
+      $('trash').close();
+      notify(matches(item) ? '已还原笔记' : '已还原，当前筛选条件隐藏了这条笔记');
+    };
+    row.append(body,restore);
+    $('trashList').append(row);
+  }
+  $('trash').showModal();
+}
+$('openTrash').onclick = showTrash;
+$('changes').onclick = () => $('logDialog').showModal();
+let project = null, due = null, priority = 0;
+function resetFields() {
+  project = due = null;
+  priority = 0;
+  drawFields();
+}
+function drawFields() {
+  $('fields').replaceChildren(projectField(project,p => project=p),dateField(due,d => due=d),priorityField(priority,p=>priority=p));
+}
+function save() {
+  const content = $('note').value.trim();
+  if (!content) { $('note').focus(); return; }
+  const id = crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join('-');
+  const item = {id,content,project,due,status:'todo',createdAt:Date.now(),priority,deletedAt:null};
+  items.unshift(item);
+  persist();
+  $('note').value = '';
+  resetFields();
+  render();
+  if (!matches(item)) notify('已记录，当前筛选条件隐藏了这条笔记');
+  $('note').focus();
+}
+$('save').onclick = save;
+$('note').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) save(); };
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || e.isComposing) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' &&
+      (!e.target.matches('input,textarea,select') || (e.target === $('note') && !e.target.value))) {
+    e.preventDefault();
+    undoChange();
+    return;
+  }
+  if (e.key === '/' && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      !e.target.matches('input,textarea,select')) {
+    e.preventDefault();
+    $('note').focus();
+  }
+});
+function matchesOtherFilters(item) {
+  const filter = $('filter').value;
+  return (!current || item.status === current) &&
+    (!filter || (item.project ? 'p'+item.project : '-') === filter) &&
+    item.content.toLowerCase().includes(normalize($('search').value));
+}
+function matches(item) {
+  return matchesOtherFilters(item) && matchesDate(item,$('dateFilter').value);
+}
+const collator = new Intl.Collator('zh-CN');
+function compare(a,b) {
+  const recent = b.createdAt-a.createdAt;
+  if ($('sort').value === 'priority') return b.priority-a.priority || recent;
+  if ($('sort').value === 'due') {
+    if (!a.due || !b.due) return Number(!a.due)-Number(!b.due) || recent;
+    return a.due.length-b.due.length || a.due.localeCompare(b.due) || recent;
+  }
+  if ($('sort').value === 'project') {
+    if (a.project === b.project) return recent;
+    if (!a.project || !b.project) return a.project ? -1 : 1;
+    return collator.compare(a.project,b.project) || (a.project < b.project ? -1 : 1);
+  }
+  return recent;
+}
+function rowFor(item) {
+  const row = element('div','row');
+  function update(field,value) {
+    rememberOriginal(item);
+    item[field] = value;
+    persist();
+    render();
+  }
+  const status = element('button','status',states[item.status]);
+  status.dataset.state = item.status;
+  const next = {todo:'doing',doing:'done',done:'todo'}[item.status];
+  status.title = '切换为'+states[next];
+  status.onclick = () => update('status',next);
+  const text = element('button','edit'+(item.status==='done'?' finished':''),item.content || '填写内容');
+  text.onclick = () => {
+    const editor = element('textarea','edit');
+    editor.setAttribute('aria-label','编辑内容');
+    editor.value = item.content;
+    text.replaceWith(editor);
+    editor.style.height = editor.scrollHeight+'px';
+    editor.focus();
+    editor.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') { editor.value = item.content; editor.blur(); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); editor.blur(); }
+    };
+    editor.onblur = () => {
+      const value = editor.value.trim();
+      editor.replaceWith(text);
+      if (value && value !== item.content) {
+        rememberOriginal(item);
+        item.content = text.textContent = value;
+        persist();
+        if (!matches(item)) render();
+      }
+    };
+  };
+  const remove = element('button','remove');
+  remove.title = '移入回收站';
+  remove.setAttribute('aria-label',remove.title);
+  remove.innerHTML = '<svg><use href="#bin"/></svg>';
+  remove.onclick = () => {
+    update('deletedAt',Date.now());
+    notify('已移入回收站，可按 Ctrl + Z 撤销');
+  };
+  row.append(status,text,projectField(item.project,p => update('project',p)),dateField(item.due,d => update('due',d),item.status),
+    priorityField(item.priority,p=>update('priority',p)),remove);
+  return row;
+}
+function render() {
+  days = calendar();
+  const selectedProject = $('filter').value.slice(1);
+  $('filter').previousElementSibling.style.color = projectColors[selectedProject] || '';
+  const active = items.filter(i=>i.deletedAt === null);
+  $('trashCount').textContent = items.length-active.length || '';
+  const matching = active.filter(matchesOtherFilters);
+  const mode = $('dateFilter').value;
+  $('dateFilter').classList.toggle('active',!!mode);
+  const count = matching.filter(isLate).length;
+  const late = $('lateCount');
+  late.hidden = !count;
+  late.textContent = '已逾期 '+count+' 条';
+  late.setAttribute('aria-pressed',String($('dateFilter').value === 'late'));
+  if ($('list').contains(opened?.box || null)) opened.cancel();
+  const visible = matching.filter(item=>matchesDate(item,mode)).sort(compare);
+  $('tabs').replaceChildren();
+  for (const [state,label] of Object.entries({'':'全部',...states})) {
+    const tab = element('button','tab');
+    tab.dataset.state = state;
+    tab.setAttribute('aria-pressed',String(state===current));
+    if (state) tab.append(document.createElement('i'));
+    tab.append(label,element('span','',active.filter(i => !state || i.status===state).length));
+    tab.onclick = () => { current = state; render(); };
+    $('tabs').append(tab);
+  }
+  const fragment = document.createDocumentFragment();
+  let last;
+  for (const item of visible) {
+    if ($('sort').value === 'project' && last !== item.project) {
+      const heading = element('h3','',item.project || '未分类');
+      if (item.project) heading.prepend(swatch(item.project));
+      fragment.append(heading);
+      last = item.project;
+    }
+    fragment.append(rowFor(item));
+  }
+  $('list').replaceChildren(fragment);
+  $('empty').hidden = !!visible.length;
+  const filtered = current || $('filter').value || $('search').value || $('dateFilter').value;
+  $('emptyTitle').textContent = filtered ? '没有匹配的笔记' : '记下第一条笔记';
+  $('hint').textContent = filtered ? '试试其他关键词或筛选条件' : '在上方输入想法或待办，按回车即可保存';
+  $('reset').hidden = !filtered;
+}
+function clearFilters() {
+  current = $('search').value = $('filter').value = $('dateFilter').value = '';
+}
+$('search').oninput = $('filter').onchange = $('dateFilter').onchange = $('sort').onchange = render;
+$('reset').onclick = () => { clearFilters(); render(); };
+$('lateCount').onclick = () => {
+  $('dateFilter').value = $('dateFilter').value === 'late' ? '' : 'late';
+  render();
+};
+$('exportBtn').onclick = () => {
+  const url = URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'HyperNote-'+Date.now()+'.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+};
+async function restore(file) {
+  if (!file || busy || document.querySelector('dialog[open]')) return;
+  try {
+    const data = parseSnapshot(await file.text());
+    if (busy || document.querySelector('dialog[open]')) return;
+    const result = merge(data);
+    persist();
+    refreshData();
+    notify(result);
+  } catch (error) {
+    notify(error instanceof SyntaxError ? '无法解析 JSON 备份' : '导入失败：'+error.message);
+  }
+}
+$('importBtn').onclick = () => $('file').click();
+$('file').onchange = e => { restore(e.target.files[0]); e.target.value = ''; };
+document.ondragover = e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  document.body.classList.add('drag');
+};
+document.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove('drag'); };
+document.ondrop = e => {
+  e.preventDefault();
+  document.body.classList.remove('drag');
+  restore(e.dataTransfer.files[0]);
+};
+// 页面跨天或从休眠恢复时刷新日期，正在编辑正文或项目时等用户结束编辑。
+let dayTimer, displayedDay;
+function refreshDay() {
+  clearTimeout(dayTimer);
+  const now = new Date(), today = localDay(now);
+  if (today !== displayedDay) {
+    if (document.querySelector('.row textarea, .row .combo:focus-within')) {
+      dayTimer = setTimeout(refreshDay,1000);
+      return;
+    }
+    displayedDay = today;
+    $('today').textContent = now.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+    if (opened?.box.classList.contains('date')) opened.cancel();
+    render();
+  }
+  const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  dayTimer = setTimeout(refreshDay,midnight-now+50);
+}
+window.addEventListener('focus',refreshDay);
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refreshDay(); });
+resetFields();
+updateFilter();
+refreshDay();
+linkFile(true);
+</script>
+</body>
+</html>
+
